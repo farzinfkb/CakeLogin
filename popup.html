@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -81,6 +81,11 @@
             align-items: center;
             gap: 11px;
         }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
         .header img {
             width: 34px;
             height: 34px;
@@ -92,6 +97,7 @@
             font-size: 16px;
             font-weight: 700;
             letter-spacing: -0.01em;
+            white-space: nowrap;
             background: linear-gradient(90deg, #fff, var(--text-dim));
             -webkit-background-clip: text;
             background-clip: text;
@@ -290,38 +296,56 @@
             to   { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        /* تم روشن (برای کاربرانی که سیستمشان روشن است) */
-        @media (prefers-color-scheme: light) {
-            :root {
-                --bg-0: #dfe5ef;
-                --bg-1: #eef2f8;
-                --surface: rgba(255,255,255,0.78);
-                --surface-2: rgba(255,255,255,0.95);
-                --border: rgba(15,23,42,0.1);
-                --border-strong: rgba(15,23,42,0.18);
-                --text: #0f172a;
-                --text-dim: #475569;
-                --text-faint: #94a3b8;
-            }
-            body {
-                background:
-                    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 45%),
-                    radial-gradient(130% 120% at 100% 0%, rgba(99,102,241,0.22), transparent 50%),
-                    linear-gradient(160deg, var(--bg-1), var(--bg-0));
-            }
-            body::before { opacity: 0.4; filter: blur(34px); }
-            .container {
-                border-color: rgba(255,255,255,0.9);
-                box-shadow:
-                    0 24px 55px -22px rgba(15,23,42,0.32),
-                    0 2px 6px rgba(15,23,42,0.06),
-                    inset 0 1px 0 rgba(255,255,255,0.95);
-            }
-            select#langSelect option { background: #fff; color: var(--text); }
-            textarea, .platform-switcher { background: rgba(255,255,255,0.6); }
-            .link-box { background: rgba(255,255,255,0.7); }
-            h3 { background: linear-gradient(90deg, #0f172a, #475569); -webkit-background-clip: text; background-clip: text; }
+        /* ---------- تم روشن (پیش‌فرض، با سوییچ دستی) ---------- */
+        :root[data-theme="light"] {
+            --bg-0: #dfe5ef;
+            --bg-1: #eef2f8;
+            --surface: rgba(255,255,255,0.78);
+            --surface-2: rgba(255,255,255,0.95);
+            --border: rgba(15,23,42,0.1);
+            --border-strong: rgba(15,23,42,0.18);
+            --text: #0f172a;
+            --text-dim: #475569;
+            --text-faint: #94a3b8;
         }
+        :root[data-theme="light"] body {
+            background:
+                radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 45%),
+                radial-gradient(130% 120% at 100% 0%, rgba(99,102,241,0.22), transparent 50%),
+                linear-gradient(160deg, var(--bg-1), var(--bg-0));
+        }
+        :root[data-theme="light"] body::before { opacity: 0.4; filter: blur(34px); }
+        :root[data-theme="light"] .container {
+            border-color: rgba(255,255,255,0.9);
+            box-shadow:
+                0 24px 55px -22px rgba(15,23,42,0.32),
+                0 2px 6px rgba(15,23,42,0.06),
+                inset 0 1px 0 rgba(255,255,255,0.95);
+        }
+        :root[data-theme="light"] select#langSelect option { background: #fff; color: var(--text); }
+        :root[data-theme="light"] textarea,
+        :root[data-theme="light"] .platform-switcher { background: rgba(255,255,255,0.6); }
+        :root[data-theme="light"] .link-box { background: rgba(255,255,255,0.7); }
+        :root[data-theme="light"] h3 { background: linear-gradient(90deg, #0f172a, #475569); -webkit-background-clip: text; background-clip: text; }
+
+        /* دکمه سوییچ تم */
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background-color: var(--surface-2);
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: border-color .2s, color .2s, transform .2s, background .2s;
+        }
+        .icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
+        .icon-btn:active { transform: scale(0.92); }
+        .icon-btn svg { width: 16px; height: 16px; }
     </style>
 </head>
 <body data-platform="chatgpt">
@@ -331,13 +355,16 @@
                 <img src="icon.png" alt="Logo">
                 <h3 id="t-title">Session Login</h3>
             </div>
-            <select id="langSelect">
-                <option value="en">English</option>
-                <option value="fa">فارسی</option>
-                <option value="zh">中文 (Chinese)</option>
-                <option value="ru">Русский (Russian)</option>
-                <option value="ar">العربية (Arabic)</option>
-            </select>
+            <div class="header-controls">
+                <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme"></button>
+                <select id="langSelect">
+                    <option value="en">English</option>
+                    <option value="fa">فارسی</option>
+                    <option value="zh">中文 (Chinese)</option>
+                    <option value="ru">Русский (Russian)</option>
+                    <option value="ar">العربية (Arabic)</option>
+                </select>
+            </div>
         </div>
 
         <div class="platform-switcher">
