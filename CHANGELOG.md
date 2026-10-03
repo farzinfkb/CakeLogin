@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [2.2.0] — 2026-10-04
 
+### UI
+
+- Bundled **Vazirmatn** font (locally, no remote fonts) used for Persian/Arabic
+  for much nicer RTL typography.
+- The light/dark toggle's sun/moon icon is now accent-coloured and larger, so
+  it's clearly visible.
+
 ### Added
 
 - **Firefox support**: `npm run build:firefox` emits `dist-firefox/` with a
