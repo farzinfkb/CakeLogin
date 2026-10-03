@@ -34,9 +34,9 @@ and sends nothing to any third-party server.
 | **Canva** | Cookies | Full cookie array |
 | **Claude** | Cookies | Full cookie array |
 | **GitHub** | Cookies | Full cookie array |
-| **Google** | Cookies | `google.com` account cookies |
-| **Gemini** | Cookies | Uses the Google account session (`google.com`) |
-| **YouTube** | Cookies | `youtube.com` + Google SSO (`google.com`) |
+| **Google** | Cookies | One tab covers Google account, **Gemini**, and **YouTube** (`google.com` + `youtube.com`) |
+| **Twitter / X** | Cookies | `x.com` + `twitter.com` |
+| **Grok** | Cookies | `grok.com` |
 
 ## Features
 
@@ -61,7 +61,7 @@ and sends nothing to any third-party server.
 
 1. Open the website you're logged into (e.g. ChatGPT).
 2. Click the **Session Login** icon.
-3. Select the matching **service tab** (ChatGPT, Canva, Claude, GitHub, Google, Gemini, YouTube).
+3. Select the matching **service tab** (ChatGPT, Canva, Claude, GitHub, Google, Twitter, Grok).
 4. Click **Export & Copy**.
    - The session text/cookies appear in the box and are copied to your clipboard.
    - *(ChatGPT only: a helper API link is shown — the Export button fetches it for you.)*
