@@ -33,6 +33,16 @@ describe('parseChatgptSession', () => {
     const raw = JSON.stringify({ sessionToken: 't', account: { id: 'a' }, user: { id: 'u' } });
     expect(parseChatgptSession(raw)?.userName).toBe('');
   });
+
+  it('accepts an already-parsed session object (from the envelope)', () => {
+    const obj = { sessionToken: 't2', account: { id: 'a2' }, user: { id: 'u2', name: 'Cy' } };
+    expect(parseChatgptSession(obj)).toEqual({
+      sessionToken: 't2',
+      accountId: 'a2',
+      userId: 'u2',
+      userName: 'Cy',
+    });
+  });
 });
 
 describe('chunkString', () => {

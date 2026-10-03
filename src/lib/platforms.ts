@@ -1,7 +1,10 @@
 import type { PlatformConfig } from '../types';
 
 /**
- * Platform registry.
+ * Platform registry — the single source of truth for supported services.
+ * `host_permissions` (manifest) and the popup's switcher are both derived
+ * from this, so adding a service here is enough.
+ *
  *   type 'token'  -> ChatGPT (special session token + chunking)
  *   type 'cookie' -> everyone else (cookie array, multi-domain)
  *
@@ -14,7 +17,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'ChatGPT',
     domains: ['chatgpt.com'],
     url: 'https://chatgpt.com',
-    tabMatch: '*://*.chatgpt.com/*',
     apiLink: 'https://chatgpt.com/api/auth/session',
     accent: '#10a37f',
     accent2: '#0ea5a0',
@@ -24,7 +26,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Canva',
     domains: ['canva.com'],
     url: 'https://www.canva.com',
-    tabMatch: '*://*.canva.com/*',
     accent: '#8b3dff',
     accent2: '#00c4cc',
   },
@@ -33,7 +34,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Claude',
     domains: ['claude.ai'],
     url: 'https://claude.ai',
-    tabMatch: '*://*.claude.ai/*',
     accent: '#d97757',
     accent2: '#c15f3c',
   },
@@ -42,7 +42,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'GitHub',
     domains: ['github.com'],
     url: 'https://github.com',
-    tabMatch: '*://*.github.com/*',
     accent: '#8957e5',
     accent2: '#6e40c9',
   },
@@ -51,7 +50,9 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Google',
     domains: ['google.com', 'youtube.com'],
     url: 'https://www.google.com',
-    tabMatch: '*://*.google.com/*',
+    // Wiping google.com signs out of every Google account (Gmail, YouTube…),
+    // so applying requires an explicit confirmation.
+    confirmApply: true,
     accent: '#4285f4',
     accent2: '#1a73e8',
   },
@@ -60,7 +61,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Twitter',
     domains: ['x.com', 'twitter.com'],
     url: 'https://x.com',
-    tabMatch: '*://*.x.com/*',
     accent: '#1d9bf0',
     accent2: '#1a8cd8',
   },
@@ -69,7 +69,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Grok',
     domains: ['grok.com'],
     url: 'https://grok.com',
-    tabMatch: '*://*.grok.com/*',
     accent: '#536471',
     accent2: '#2f3336',
   },
@@ -87,5 +86,19 @@ export const PLATFORM_ORDER = [
 ] as const;
 
 export function getPlatform(id: string): PlatformConfig | undefined {
-  return PLATFORMS[id];
+  return Object.hasOwn(PLATFORMS, id) ? PLATFORMS[id] : undefined;
+}
+
+/** Tab match patterns for every domain a platform owns. */
+export function tabMatchesFor(cfg: PlatformConfig): string[] {
+  return cfg.domains.map((d) => `*://*.${d}/*`);
+}
+
+/** All unique cookie domains across every platform. */
+export function allDomains(): string[] {
+  const set = new Set<string>();
+  for (const id of Object.keys(PLATFORMS)) {
+    for (const d of PLATFORMS[id].domains) set.add(d);
+  }
+  return [...set];
 }

@@ -14,5 +14,13 @@
   "errFormat": "JSON处理错误。",
   "errIncomplete": "数据不完整。",
   "errCookie": "错误： ",
-  "errNoSession": "未找到活动会话！"
+  "errNoSession": "未找到活动会话！",
+  "errWrongPlatform": "该会话与所选服务不匹配。",
+  "errNoValid": "没有可应用的有效（未过期）Cookie。",
+  "errApplyFailed": "无法应用会话；已恢复您之前的会话。",
+  "errHttp": "无法读取会话。请确认已登录后重试。",
+  "warnPartial": "已应用，但跳过了 {n} 个 Cookie。",
+  "confirmWipe": "这将注销此浏览器中所有当前的 {s} 账户。是否继续？",
+  "confirmYes": "继续",
+  "confirmNo": "取消"
 }

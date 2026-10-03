@@ -45,6 +45,36 @@ export function cookieUrl(domain: string, path: string): string {
   return 'https://' + base + (path || '/');
 }
 
+/** Does a cookie's domain belong to one of the platform's base domains? (pure) */
+export function domainMatches(cookieDomain: string, baseDomains: string[]): boolean {
+  if (!cookieDomain) return false;
+  const d = cookieDomain.startsWith('.') ? cookieDomain.substring(1) : cookieDomain;
+  return baseDomains.some((base) => d === base || d.endsWith('.' + base));
+}
+
+/** Is this cookie already expired? (pure) expirationDate is epoch seconds. */
+export function isExpired(c: ExportedCookie, now: number = Date.now()): boolean {
+  return typeof c.expirationDate === 'number' && c.expirationDate * 1000 <= now;
+}
+
+/**
+ * Normalise a cookie so the browser will accept it (pure):
+ *  - SameSite=None (no_restriction) requires Secure.
+ *  - `__Host-` cookies must be Secure, path "/", and host-only (no domain).
+ *  - `__Secure-` cookies must be Secure.
+ */
+export function normalizeCookie(c: ExportedCookie): ExportedCookie {
+  const out: ExportedCookie = { ...c };
+  if (out.sameSite === 'no_restriction') out.secure = true;
+  if (out.name.startsWith('__Secure-')) out.secure = true;
+  if (out.name.startsWith('__Host-')) {
+    out.secure = true;
+    out.path = '/';
+    out.hostOnly = true;
+  }
+  return out;
+}
+
 /** Get all cookies across several domains, de-duplicated. */
 export async function getCookiesForDomains(domains: string[]): Promise<Cookies.Cookie[]> {
   const all: Cookies.Cookie[] = [];
@@ -53,6 +83,11 @@ export async function getCookiesForDomains(domains: string[]): Promise<Cookies.C
     all.push(...cookies);
   }
   return dedupeCookies(all);
+}
+
+/** Snapshot current cookies (as the export shape) for rollback. */
+export async function snapshotCookies(domains: string[]): Promise<ExportedCookie[]> {
+  return formatCookies(await getCookiesForDomains(domains));
 }
 
 /** Remove every cookie belonging to the given domains. */
@@ -67,25 +102,48 @@ export async function clearCookies(domains: string[]): Promise<void> {
   }
 }
 
-export async function setCookie(details: Cookies.SetDetailsType): Promise<void> {
-  await browser.cookies.set(details);
+/** Set one cookie; resolves to the created cookie or null on failure. */
+export async function setCookie(details: Cookies.SetDetailsType): Promise<Cookies.Cookie | null> {
+  try {
+    const result = await browser.cookies.set(details);
+    return result ?? null;
+  } catch {
+    return null;
+  }
 }
 
-/** Apply an imported array of cookies to the browser. */
-export async function applyCookieArray(cookies: ExportedCookie[]): Promise<void> {
+function toSetDetails(cookie: ExportedCookie): Cookies.SetDetailsType {
+  const details: Cookies.SetDetailsType = {
+    url: cookieUrl(cookie.domain, cookie.path),
+    name: cookie.name,
+    value: cookie.value,
+    path: cookie.path || '/',
+    secure: cookie.secure,
+    httpOnly: cookie.httpOnly,
+    sameSite: cookie.sameSite,
+  };
+  if (!cookie.hostOnly && cookie.domain) details.domain = cookie.domain;
+  if (!cookie.session && cookie.expirationDate) details.expirationDate = cookie.expirationDate;
+  return details;
+}
+
+/** Apply an array of cookies, returning how many succeeded/failed. */
+export async function applyCookieArray(
+  cookies: ExportedCookie[],
+): Promise<{ applied: number; failed: number }> {
+  let applied = 0;
+  let failed = 0;
   for (const cookie of cookies) {
     if (!cookie || !cookie.name || !cookie.domain) continue;
-    const details: Cookies.SetDetailsType = {
-      url: cookieUrl(cookie.domain, cookie.path),
-      name: cookie.name,
-      value: cookie.value,
-      path: cookie.path || '/',
-      secure: cookie.secure,
-      httpOnly: cookie.httpOnly,
-      sameSite: cookie.sameSite,
-    };
-    if (!cookie.hostOnly && cookie.domain) details.domain = cookie.domain;
-    if (!cookie.session && cookie.expirationDate) details.expirationDate = cookie.expirationDate;
-    await setCookie(details);
+    const result = await setCookie(toSetDetails(normalizeCookie(cookie)));
+    if (result) applied++;
+    else failed++;
   }
+  return { applied, failed };
+}
+
+/** Restore a previously captured snapshot (used for rollback). */
+export async function restoreCookies(domains: string[], snapshot: ExportedCookie[]): Promise<void> {
+  await clearCookies(domains);
+  await applyCookieArray(snapshot);
 }
