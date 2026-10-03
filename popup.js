@@ -9,25 +9,29 @@ const PLATFORMS = {
         domain: "chatgpt.com",
         url: "https://chatgpt.com",
         tabMatch: "*://*.chatgpt.com/*",
-        apiLink: "https://chatgpt.com/api/auth/session"
+        apiLink: "https://chatgpt.com/api/auth/session",
+        accent: "#10a37f", accent2: "#0ea5a0"
     },
     canva: {
         type: "cookie",
         domain: "canva.com",
         url: "https://www.canva.com",
-        tabMatch: "*://*.canva.com/*"
+        tabMatch: "*://*.canva.com/*",
+        accent: "#8b3dff", accent2: "#00c4cc"
     },
     claude: {
         type: "cookie",
         domain: "claude.ai",
         url: "https://claude.ai",
-        tabMatch: "*://*.claude.ai/*"
+        tabMatch: "*://*.claude.ai/*",
+        accent: "#d97757", accent2: "#c15f3c"
     },
     github: {
         type: "cookie",
         domain: "github.com",
         url: "https://github.com",
-        tabMatch: "*://*.github.com/*"
+        tabMatch: "*://*.github.com/*",
+        accent: "#8957e5", accent2: "#6e40c9"
     }
 };
 
@@ -61,6 +65,11 @@ function updateUIForPlatform() {
     const apiLinkBox = document.getElementById('apiLinkBox');
     const sessionInput = document.getElementById('sessionInput');
     const t = i18n[currentLang] || i18n["en"];
+
+    // اعمال رنگ اکسنت اختصاصی هر سرویس روی کل UI
+    document.body.dataset.platform = platform;
+    document.documentElement.style.setProperty('--accent', cfg.accent);
+    document.documentElement.style.setProperty('--accent-2', cfg.accent2);
 
     // باکس لینک API فقط برای حالت توکن (ChatGPT) معنا دارد
     if (cfg.type === "token") {
