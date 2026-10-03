@@ -56,11 +56,11 @@ TypeScript · Vite 7 + [@crxjs/vite-plugin](https://crxjs.dev) 3 · Manifest V3 
 Vitest 3 · ESLint + Prettier. بدون فریم‌ورک UI. کل منطق کوکی در یک **service worker** پس‌زمینه
 اجرا می‌شود و پاپ‌آپ فقط UI را هدایت می‌کند.
 
-**پشتیبانی مرورگر:** برای مرورگرهای **Chromium** (Chrome, Edge, Brave, Opera) ساخته و تست
-شده است. کد با API یکپارچه `browser.*` (از طریق `webextension-polyfill`) نوشته شده، بنابراین
-پورت به فایرفاکس کوچک است — MV3 فایرفاکس به `background.scripts` (هنوز `service_worker` را
-اجرا نمی‌کند) و `browser_specific_settings.gecko.id` نیاز دارد که به‌صورت یک هدف بیلد جدا
-تولید می‌شود. این هدف فایرفاکس هنوز ارائه نشده است.
+**پشتیبانی مرورگر:** روی مرورگرهای **Chromium** (Chrome, Edge, Brave, Opera) و روی
+**Firefox** کار می‌کند. کد با API یکپارچه `browser.*` (از طریق `webextension-polyfill`)
+نوشته شده است. `npm run build` بیلد Chromium را در `dist/` و `npm run build:firefox` بیلد
+Firefox را در `dist-firefox/` با مانیفست سازگار فایرفاکس تولید می‌کند (`background.scripts`
+ماژولار، `incognito: "spanning"` و `browser_specific_settings.gecko.id`).
 
 ## نصب (از سورس)
 
@@ -79,14 +79,21 @@ npm run build   # تایپ‌چک + ساخت در dist/
 ## توسعه
 
 ```bash
-npm run dev        # سرور توسعه Vite با HMR
-npm run build      # بیلد production در dist/
-npm test           # تست‌های واحد (Vitest)
-npm run lint       # ESLint
-npm run format     # Prettier
-npm run typecheck  # tsc --noEmit
-npm run zip        # بسته‌بندی dist/ در session-login-<version>.zip برای فروشگاه
+npm run dev            # سرور توسعه Vite با HMR
+npm run build          # بیلد production (Chromium) در dist/
+npm run build:firefox  # بیلد Firefox در dist-firefox/
+npm test               # تست‌های واحد (Vitest)
+npm run lint           # ESLint
+npm run format         # Prettier
+npm run typecheck      # tsc --noEmit (پروژه‌های browser + node)
+npm run check:readme   # بررسی هماهنگی README.md و README.fa.md
+npm run zip            # بسته‌بندی dist/ در session-login-<version>.zip
+npm run zip:firefox    # بسته‌بندی dist-firefox/ در session-login-firefox-<version>.zip
 ```
+
+**بارگذاری در Firefox:** `npm run build:firefox` را اجرا کنید، `about:debugging` →
+**This Firefox** → **Load Temporary Add-on** را باز کرده و `dist-firefox/manifest.json`
+را انتخاب کنید.
 
 > پوشه‌ی `dist/` **با build تولید و در gitignore است** و هرگز کامیت نمی‌شود. برای ساختش
 > `npm run build` را اجرا کنید؛ همین پوشه را در مرورگر بارگذاری می‌کنید.

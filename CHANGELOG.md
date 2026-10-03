@@ -14,7 +14,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - In-app notice / confirm bar (replaces native `alert`/`confirm`), theme- and
   RTL-aware; an explicit confirmation before wiping Google accounts.
 - Service-worker unit tests and locale key-parity tests (54 tests total).
-- GitHub Actions CI (typecheck, lint, test, build) and tag-based Release.
+- GitHub Actions CI (typecheck, lint, README-sync, test, build) and tag-based
+  Release; CI also builds and uploads both the Chromium and Firefox artifacts.
+- **Firefox support**: `npm run build:firefox` emits `dist-firefox/` with a
+  Firefox MV3 manifest (module `background.scripts`, `incognito: "spanning"`,
+  `browser_specific_settings.gecko.id`).
+- README EN/FA sync guard (`npm run check:readme`).
 - `LICENSE` (MIT) and this changelog.
 
 ### Changed
