@@ -106,6 +106,7 @@
 
         select#langSelect {
             padding: 6px 9px;
+            max-width: 110px;
             border-radius: 9px;
             border: 1px solid var(--border);
             background-color: var(--surface-2);
@@ -115,6 +116,7 @@
             font-weight: 500;
             cursor: pointer;
             outline: none;
+            text-overflow: ellipsis;
             transition: border-color .2s, color .2s;
         }
         select#langSelect:hover { border-color: var(--border-strong); color: var(--text); }
@@ -362,9 +364,9 @@
                 <select id="langSelect">
                     <option value="en">English</option>
                     <option value="fa">فارسی</option>
-                    <option value="zh">中文 (Chinese)</option>
-                    <option value="ru">Русский (Russian)</option>
-                    <option value="ar">العربية (Arabic)</option>
+                    <option value="zh">中文</option>
+                    <option value="ru">Русский</option>
+                    <option value="ar">العربية</option>
                 </select>
             </div>
         </div>
