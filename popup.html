@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <style>
+        body {
+            font-family: system-ui, -apple-system, 'Vazirmatn', sans-serif;
+            width: 380px;
+            padding: 15px;
+            background-color: #fef08a;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        .container {
+            width: 100%;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header img {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+        }
+        h3 { margin: 0; color: #1f2937; font-size: 16px;}
+        select {
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            background-color: #f9fafb;
+            font-size: 12px;
+            color: #374151;
+            cursor: pointer;
+            outline: none;
+        }
+        .platform-switcher {
+            display: flex;
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 15px;
+        }
+        .platform-switcher label {
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+        }
+        .platform-switcher input { display: none; }
+        .platform-switcher span {
+            display: block;
+            padding: 6px 0;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #6b7280;
+            transition: all 0.2s;
+        }
+        .platform-switcher input:checked + span {
+            background: white;
+            color: #10a37f;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .link-box {
+            background-color: #f3f4f6;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e5e7eb;
+        }
+        .link-box code { color: #10a37f; user-select: all; font-family: monospace; font-size: 12px; direction: ltr;}
+        .link-box button {
+            background-color: #e5e7eb;
+            color: #374151;
+            border: none;
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .link-box button:hover { background-color: #d1d5db; }
+        textarea {
+            width: 100%;
+            height: 90px;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-family: monospace;
+            resize: none;
+            box-sizing: border-box;
+            direction: ltr;
+        }
+        textarea:focus { border-color: #10a37f; outline: none; }
+        
+        /* استایل دکمه‌های جدید */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        .main-btn, .export-btn {
+            flex: 1;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .main-btn { background-color: #10a37f; }
+        .main-btn:hover { background-color: #0e906f; }
+        .export-btn { background-color: #3b82f6; }
+        .export-btn:hover { background-color: #2563eb; }
+        
+        .footer {
+            margin-top: 15px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .telegram-link {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #0088cc;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 12px;
+            direction: ltr;
+        }
+        .telegram-link:hover { color: #006699; }
+        #status {
+            color: #059669;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 10px;
+            display: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <img src="icon.png" alt="Logo">
+                <h3 id="t-title">Session Login</h3>
+            </div>
+            <select id="langSelect">
+                <option value="en">English</option>
+                <option value="fa">فارسی</option>
+                <option value="zh">中文 (Chinese)</option>
+                <option value="ru">Русский (Russian)</option>
+                <option value="ar">العربية (Arabic)</option>
+            </select>
+        </div>
+        
+        <div class="platform-switcher">
+            <label>
+                <input type="radio" name="platform" value="chatgpt" checked>
+                <span>ChatGPT</span>
+            </label>
+            <label>
+                <input type="radio" name="platform" value="canva">
+                <span>Canva</span>
+            </label>
+        </div>
+
+        <div class="link-box" id="apiLinkBox">
+            <code id="apiLink">https://chatgpt.com/api/auth/session</code>
+            <button id="copyLinkBtn">Copy</button>
+        </div>
+
+        <textarea id="sessionInput" placeholder="Paste data here"></textarea>
+        
+        <!-- دکمه‌های ایمپورت و اکسپورت -->
+        <div class="action-buttons">
+            <button id="exportBtn" class="export-btn">Export & Copy</button>
+            <button id="loginBtn" class="main-btn">Apply & Login</button>
+        </div>
+
+        <div id="status">Session applied successfully!</div>
+        
+        <div class="footer">
+            <span id="t-footer">Built by Paydar Server Team</span>
+            <a href="https://t.me/PaydarServers" target="_blank" class="telegram-link">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.19-.08-.05-.19-.02-.27 0l-3.85 2.42c-.52.34-1 .51-1.46.5-.5-.01-1.46-.28-2.18-.51-.88-.28-1.57-.43-1.51-.9.03-.25.38-.51 1.07-.78 4.2-1.82 7-3.03 8.4-3.61 4-.1.67-1.6 2.56-1.5 2.92.03.3.09.43.3.49.52.26 1.13 0 1.95z"/></svg>
+                t.me/PaydarServers
+            </a>
+        </div>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>
