@@ -1,12 +1,16 @@
 # Chrome Web Store — Release Checklist & Notes
 
-## ✅ Fixed in code (v1.8)
+_Current version: 2.1.0 — supports ChatGPT, Canva, Claude, GitHub, Google
+(incl. Gemini & YouTube), Twitter/X and Grok._
+
+## ✅ Fixed in code
 
 - **No remote code / no external resources.** Removed Google Fonts and jsDelivr
   font links; the UI now uses system fonts only. The extension loads nothing from
   third-party servers (MV3 "no remote code" compliant, better privacy).
-- **Proper icons.** Added 16/32/48/128 PNGs under `icons/` and referenced them in
-  the manifest (`icons` and `action.default_icon`).
+- **Proper icons.** Source PNGs (16/32/48/128) live in `public/icons/` and are
+  emitted to `dist/icons/` by the build; the manifest references them in both
+  `icons` and `action.default_icon`.
 - **Manifest metadata.** Added `author`, `homepage_url`, and a clearer, accurate
   `description`.
 - **Minimal permissions.** Only `cookies` + `storage`, with host permissions scoped

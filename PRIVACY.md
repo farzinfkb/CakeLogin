@@ -3,14 +3,14 @@
 _Last updated: 2026-10-03_
 
 **Session Login** ("the extension") is a browser tool that lets you export, import,
-and apply session cookies so you can quickly sign in to ChatGPT, Canva, Claude, and
-GitHub.
+and apply session cookies so you can quickly sign in to ChatGPT, Canva, Claude,
+GitHub, Google (including Gemini and YouTube), Twitter/X, and Grok.
 
 ## What data the extension handles
 
 - **Session cookies and tokens** for the sites you explicitly choose (ChatGPT, Canva,
-  Claude, GitHub). These are read or written **only** when you press the
-  **Export** or **Apply & Login** button inside the popup.
+  Claude, GitHub, Google/Gemini/YouTube, Twitter/X, Grok). These are read or written
+  **only** when you press the **Export** or **Apply & Login** button inside the popup.
 - **Your language and theme preference**, stored locally so the popup remembers them.
 
 ## How the data is used
