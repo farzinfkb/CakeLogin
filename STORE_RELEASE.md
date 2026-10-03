@@ -1,0 +1,56 @@
+# Chrome Web Store — Release Checklist & Notes
+
+## ✅ Fixed in code (v1.8)
+
+- **No remote code / no external resources.** Removed Google Fonts and jsDelivr
+  font links; the UI now uses system fonts only. The extension loads nothing from
+  third-party servers (MV3 "no remote code" compliant, better privacy).
+- **Proper icons.** Added 16/32/48/128 PNGs under `icons/` and referenced them in
+  the manifest (`icons` and `action.default_icon`).
+- **Manifest metadata.** Added `author`, `homepage_url`, and a clearer, accurate
+  `description`.
+- **Minimal permissions.** Only `cookies` + `storage`, with host permissions scoped
+  to the four supported sites.
+
+## 📋 You must provide in the Store listing
+
+1. **Privacy policy URL** — host `PRIVACY.md` at a public URL (e.g. a public GitHub
+   repo + GitHub Pages, or a public Gist) and paste the link in the Developer
+   Dashboard → Privacy tab. **Required**, because the extension handles authentication
+   data.
+2. **Permission justifications** (Privacy tab). Suggested text:
+   - `cookies`: "Read and set the user's own session cookies for the four supported
+     sites so the user can export a session and re-apply it to sign in."
+   - `storage`: "Store the user's language and theme preference locally."
+   - Host permissions: "Required by the cookies API to read/write cookies for the
+     specific sites the extension supports."
+   - Remote code use: **No**, the extension does not use remote code.
+3. **Data usage disclosures** (Privacy tab): declare that it handles
+   "Authentication information", processed locally, **not sold or transferred**.
+4. **Screenshots** (1280×800 or 640×400) and a 128×128 store icon.
+
+## ⚠️ Policy risks you should weigh before submitting
+
+These are **not code bugs** — they are review/approval risks specific to what this
+extension does:
+
+1. **Session/cookie transfer is heavily scrutinized.** Extensions whose purpose is to
+   export and import login sessions can be rejected under the "facilitating
+   unauthorized access / account sharing" area of the Developer Program Policies,
+   especially if the exported session is meant to be used by a *different* person or on
+   a *different* account. If the use case is **the same user moving their own session
+   between their own browsers/devices**, make that explicit in the listing description.
+2. **Third-party trademarks** ("ChatGPT", "Canva", "Claude", "GitHub") in the name,
+   description, or icon. Nominative use ("works with ChatGPT") is usually acceptable,
+   but the listing must **not imply endorsement or affiliation**. Keep the product
+   name generic (currently "Session Login" — good) and avoid using those logos in the
+   icon.
+3. **Target sites' Terms of Service.** ChatGPT/OpenAI, Canva, etc. generally prohibit
+   account/credential sharing. Even if Google approves the extension, distributing it
+   could violate those ToS. This is a legal consideration for you, not a Google rule.
+
+## Packaging
+
+- Zip the extension **contents** (not the parent folder): `manifest.json`, `popup.html`,
+  `popup.js`, `icons/`. The old root `icon.png` is no longer referenced and can be left
+  out of the zip.
