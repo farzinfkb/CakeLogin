@@ -51,10 +51,16 @@
 
 ## تکنولوژی
 
-TypeScript · Vite + [@crxjs/vite-plugin](https://crxjs.dev) · Manifest V3 ·
-[webextension-polyfill](https://github.com/mozilla/webextension-polyfill) (چندمرورگری) ·
-Vitest · ESLint + Prettier. بدون فریم‌ورک UI. کل منطق کوکی در یک **service worker** پس‌زمینه
+TypeScript · Vite 7 + [@crxjs/vite-plugin](https://crxjs.dev) 3 · Manifest V3 ·
+[webextension-polyfill](https://github.com/mozilla/webextension-polyfill) ·
+Vitest 3 · ESLint + Prettier. بدون فریم‌ورک UI. کل منطق کوکی در یک **service worker** پس‌زمینه
 اجرا می‌شود و پاپ‌آپ فقط UI را هدایت می‌کند.
+
+**پشتیبانی مرورگر:** برای مرورگرهای **Chromium** (Chrome, Edge, Brave, Opera) ساخته و تست
+شده است. کد با API یکپارچه `browser.*` (از طریق `webextension-polyfill`) نوشته شده، بنابراین
+پورت به فایرفاکس کوچک است — MV3 فایرفاکس به `background.scripts` (هنوز `service_worker` را
+اجرا نمی‌کند) و `browser_specific_settings.gecko.id` نیاز دارد که به‌صورت یک هدف بیلد جدا
+تولید می‌شود. این هدف فایرفاکس هنوز ارائه نشده است.
 
 ## نصب (از سورس)
 
@@ -79,8 +85,47 @@ npm test           # تست‌های واحد (Vitest)
 npm run lint       # ESLint
 npm run format     # Prettier
 npm run typecheck  # tsc --noEmit
-npm run zip        # بسته‌بندی dist/ در session-login.zip برای فروشگاه
+npm run zip        # بسته‌بندی dist/ در session-login-<version>.zip برای فروشگاه
 ```
+
+> پوشه‌ی `dist/` **با build تولید و در gitignore است** و هرگز کامیت نمی‌شود. برای ساختش
+> `npm run build` را اجرا کنید؛ همین پوشه را در مرورگر بارگذاری می‌کنید.
+
+## فرمت خروجی
+
+خروجی یک «envelope» نسخه‌دار JSON است تا قابل اعتبارسنجی و توسعه باشد:
+
+```jsonc
+{
+  "v": 1,
+  "platform": "github",            // از کدام سرویس گرفته شده
+  "createdAt": "2026-10-03T…Z",
+  "cookies": [ /* آبجکت‌های کوکی */ ]   // یا "session": { … } برای ChatGPT
+}
+```
+
+برچسب `platform` باعث می‌شود پیست‌کردن سشن در تب **اشتباه** رد شود. ورودی‌های قدیمی (آرایه‌ی
+خام کوکی یا آبجکت/متن خام سشن ChatGPT) هم برای سازگاری همچنان پذیرفته می‌شوند.
+
+## افزودن سرویس جدید
+
+به لطف منبع حقیقت واحد، یک سرویس **کوکی‌محور** جدید معمولاً فقط یک ورودی در
+[`src/lib/platforms.ts`](src/lib/platforms.ts) می‌خواهد:
+
+```ts
+myservice: {
+  type: 'cookie',
+  label: 'MyService',
+  domains: ['myservice.com'],      // + دامنه‌های دیگر در صورت نیاز
+  url: 'https://www.myservice.com',
+  accent: '#1234ab',
+  accent2: '#0a1b2c',
+},
+```
+
+سپس id آن را به `PLATFORM_ORDER` اضافه کنید. `host_permissions` (manifest) و سوییچر پاپ‌آپ
+خودکار ساخته می‌شوند و جای دیگری نیاز به تغییر نیست. سرویس‌های توکن‌محور (مثل ChatGPT)
+استثنا هستند و به `src/lib/strategies.ts` هم دست می‌زنند.
 
 ## نحوه استفاده
 
