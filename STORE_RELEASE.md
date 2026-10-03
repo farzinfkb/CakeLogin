@@ -56,7 +56,7 @@ extension does:
 ## Packaging (Chrome Web Store)
 
 ```bash
-npm install
+npm ci
 npm run build     # outputs the unpacked extension into dist/
 npm run zip       # creates session-login-<version>.zip from dist/
 ```

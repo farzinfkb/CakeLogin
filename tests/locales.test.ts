@@ -5,39 +5,45 @@ import zh from '../src/locales/zh.json';
 import ru from '../src/locales/ru.json';
 import ar from '../src/locales/ar.json';
 
+import type { Messages } from '../src/types';
+
 const locales = { en, fa, zh, ru, ar } as const;
 
-// The full set of Messages keys. Keeping this explicit catches a key that is
-// missing from EVERY locale (which key-parity against `en` alone would not).
-const EXPECTED_KEYS = [
-  'dir',
-  'title',
-  'copyBtn',
-  'copied',
-  'placeGPT',
-  'placeCookie',
-  'loginBtn',
-  'exportBtn',
-  'exportSuccess',
-  'status',
-  'footer',
-  'errEmpty',
-  'errFormat',
-  'errIncomplete',
-  'errCookie',
-  'errNoSession',
-  'errWrongPlatform',
-  'errNoValid',
-  'errApplyFailed',
-  'errHttp',
-  'warnPartial',
-  'errRollbackFailed',
-  'errVersionTooNew',
-  'errWrongPlatformFor',
-  'confirmWipe',
-  'confirmYes',
-  'confirmNo',
-].sort();
+// Derived from the Messages type: `satisfies` makes TS fail here if a key is
+// added to or removed from Messages without updating this map, so the list can
+// never silently drift.
+const KEY_MAP = {
+  dir: true,
+  title: true,
+  copyBtn: true,
+  copied: true,
+  placeGPT: true,
+  placeCookie: true,
+  loginBtn: true,
+  exportBtn: true,
+  exportSuccess: true,
+  status: true,
+  footer: true,
+  errEmpty: true,
+  errFormat: true,
+  errIncomplete: true,
+  errCookie: true,
+  errNoSession: true,
+  errWrongPlatform: true,
+  errNoValid: true,
+  errApplyFailed: true,
+  errHttp: true,
+  warnPartial: true,
+  errRollbackFailed: true,
+  errVersionTooNew: true,
+  errPermissionDenied: true,
+  errWrongPlatformFor: true,
+  confirmWipe: true,
+  confirmYes: true,
+  confirmNo: true,
+} satisfies Record<keyof Messages, true>;
+
+const EXPECTED_KEYS = Object.keys(KEY_MAP).sort();
 
 describe('locale files', () => {
   const baseKeys = Object.keys(en).sort();

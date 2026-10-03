@@ -44,10 +44,11 @@ export interface Messages {
   errNoValid: string;
   errApplyFailed: string;
   errHttp: string;
-  /** Uses `{f}` failed, `{e}` expired, `{m}` mismatched tokens. */
+  /** Uses `{f}` failed, `{e}` expired, `{m}` mismatched, `{i}` invalid tokens. */
   warnPartial: string;
   errRollbackFailed: string;
   errVersionTooNew: string;
+  errPermissionDenied: string;
   /** Uses the `{s}` token for the detected service label. */
   errWrongPlatformFor: string;
   /** Uses the `{s}` token for the service label. */
@@ -120,6 +121,7 @@ export interface ApplyStats {
   failed: number;
   expiredSkipped: number;
   mismatchedSkipped: number;
+  invalidSkipped: number;
 }
 
 export type ApplyResponse =

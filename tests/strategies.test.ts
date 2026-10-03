@@ -151,12 +151,22 @@ describe('applySession (cookie)', () => {
     expect(restored?.[0]).toMatchObject({ name: 'old', value: 'KEEP' });
   });
 
-  it('reports rollbackFailed when restore also fails', async () => {
-    getAllMock.mockResolvedValue([{ ...cookie({ name: 'old' }), firstPartyDomain: '' }]);
+  it('reports rollbackFailed when a critical cookie cannot be restored', async () => {
+    // snapshot contains the critical cookie; restoring it also fails
+    getAllMock.mockResolvedValue([{ ...cookie({ name: 'user_session' }), firstPartyDomain: '' }]);
     setMock.mockResolvedValue(null); // everything fails, including restore
     const payload = JSON.stringify(makeCookieEnvelope('github', [cookie()]));
     const res = await applySession('github', PLATFORMS.github, payload);
     expect(res).toMatchObject({ ok: false, error: 'rollbackFailed' });
+  });
+
+  it('refuses (incomplete) when the import lacks the critical cookie — no wipe', async () => {
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [cookie({ name: 'not_the_session' })]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res).toMatchObject({ ok: false, error: 'incomplete' });
+    expect(removeMock).not.toHaveBeenCalled(); // never cleared existing cookies
   });
 
   it('rolls back when a critical cookie is present but fails to set', async () => {
@@ -183,8 +193,23 @@ describe('applySession (cookie)', () => {
       makeCookieEnvelope('github', [{ ...cookie(), name: 5 } as unknown as never]),
     );
     const res = await applySession('github', PLATFORMS.github, bad);
-    // no valid cookies survive shape validation -> treated as wrong platform/empty
+    // no valid cookies survive shape validation -> nothing destructive happens
     expect(res.ok).toBe(false);
+    expect(removeMock).not.toHaveBeenCalled();
+    expect(setMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts a cookie with sameSite null (Cookie-Editor style)', async () => {
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [
+        { ...cookie({ name: 'user_session' }), sameSite: null } as unknown as never,
+      ]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res.ok).toBe(true);
+    // sameSite was omitted (not forwarded as null) when setting
+    const setArg = setMock.mock.calls.find((c) => c[0].name === 'user_session')?.[0];
+    expect(setArg && 'sameSite' in setArg).toBe(false);
   });
 
   it('rejects invalid JSON', async () => {

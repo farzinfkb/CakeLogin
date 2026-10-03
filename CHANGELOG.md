@@ -14,7 +14,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   and cookie reads fall back to `firstPartyDomain: null` under First-Party
   Isolation.
 - A worker-level **mutex** serialises apply/export so concurrent requests
-  (double-click, two popups) can't interleave their clear/set cycles.
+  (double-click, two popups) can't interleave their clear/set cycles. The
+  ChatGPT fetch has a 15s timeout so a hung request can't hold the mutex.
+- Firefox host-permission request now runs directly from the user gesture (no
+  prior `await`), with a clear "permission denied" message; a specific
+  "newer version — update" message; `rollbackFailed` is judged on *critical*
+  cookies only; `sameSite: null` (Cookie-Editor exports) is accepted; and the
+  import is refused as `incomplete` (no wipe) when it lacks the critical cookie.
 - **Rollback is now exception-safe**: anything that throws after cookies are
   cleared triggers a restore; a failed restore reports `rollbackFailed`.
   Imported cookies are shape-validated before anything destructive happens.
