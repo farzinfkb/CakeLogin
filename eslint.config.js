@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', '*.config.js'],
+    ignores: ['dist/**', 'node_modules/**', 'scripts/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -13,16 +13,28 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
-      globals: {
-        ...globals.browser,
-        ...globals.serviceworker,
-        ...globals.webextensions,
-        ...globals.node,
-      },
     },
     rules: {
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
+    },
+  },
+  // Extension source runs in the browser / service worker context.
+  {
+    files: ['src/**/*.ts'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.serviceworker,
+        ...globals.webextensions,
+      },
+    },
+  },
+  // Tests and config files run under Node.
+  {
+    files: ['tests/**/*.ts', '*.config.ts', '*.config.js'],
+    languageOptions: {
+      globals: { ...globals.node },
     },
   },
   prettier,
