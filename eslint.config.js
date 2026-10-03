@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'dist-firefox/**', 'node_modules/**', 'scripts/**'],
+    ignores: ['dist/**', 'dist-firefox/**', 'node_modules/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -30,9 +30,9 @@ export default tseslint.config(
       },
     },
   },
-  // Tests and config files run under Node.
+  // Tests, config files and build scripts run under Node.
   {
-    files: ['tests/**/*.ts', '*.config.ts', '*.config.js'],
+    files: ['tests/**/*.ts', 'scripts/**/*.mjs', '*.config.ts', '*.config.js'],
     languageOptions: {
       globals: { ...globals.node },
     },

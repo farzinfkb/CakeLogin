@@ -37,6 +37,9 @@ jobs:
       - name: Build (Firefox)
         run: node scripts/build-firefox.mjs
 
+      - name: Lint Firefox build (web-ext)
+        run: npm run lint:ext
+
       - name: Package
         run: |
           npm run zip

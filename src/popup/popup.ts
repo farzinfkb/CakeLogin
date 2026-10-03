@@ -25,11 +25,21 @@ function selectedPlatformId(): string {
   return checked?.value ?? PLATFORM_ORDER[0];
 }
 
+/** Render a trusted, static SVG string into an element without innerHTML. */
+function setIcon(el: HTMLElement, svg: string): void {
+  el.replaceChildren();
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  const node = doc.documentElement;
+  if (node && node.nodeName.toLowerCase() === 'svg') {
+    el.append(document.importNode(node, true));
+  }
+}
+
 // ---- build dynamic UI from the single source of truth ----
 
 function buildSwitcher(): void {
   const host = $('platformSwitcher');
-  host.innerHTML = '';
+  host.replaceChildren();
   PLATFORM_ORDER.forEach((id, index) => {
     const label = document.createElement('label');
     const input = document.createElement('input');
@@ -47,7 +57,7 @@ function buildSwitcher(): void {
 
 function buildLangSelect(): void {
   const select = $('langSelect') as HTMLSelectElement;
-  select.innerHTML = '';
+  select.replaceChildren();
   for (const { value, label } of LANG_OPTIONS) {
     const opt = document.createElement('option');
     opt.value = value;
@@ -61,7 +71,7 @@ function buildLangSelect(): void {
 function applyTheme(theme: Theme): void {
   currentTheme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = currentTheme;
-  $('themeToggle').innerHTML = THEME_ICONS[currentTheme];
+  setIcon($('themeToggle'), THEME_ICONS[currentTheme]);
 }
 
 function placeholderFor(platform: string, t: Messages): string {
@@ -129,13 +139,22 @@ function showStatus(text: string, kind: 'success' | 'info' | 'warn' = 'success')
   }, 3000);
 }
 
+/** Resolver for an in-flight confirm, so hiding the notice cancels it safely. */
+let pendingConfirm: ((value: boolean) => void) | undefined;
+
 function hideNotice(): void {
+  if (pendingConfirm) {
+    const resolve = pendingConfirm;
+    pendingConfirm = undefined;
+    resolve(false); // an open confirm resolves to "cancel" when dismissed
+  }
   const notice = $('notice');
   notice.style.display = 'none';
   notice.classList.remove('has-actions');
 }
 
 function showNotice(text: string, kind: 'error' | 'warn' = 'error'): void {
+  hideNotice();
   const notice = $('notice');
   notice.className = `notice notice--${kind}`;
   $('noticeText').textContent = text;
@@ -155,14 +174,36 @@ function showConfirm(text: string): Promise<boolean> {
     const done = (value: boolean) => {
       $('noticeYes').removeEventListener('click', onYes);
       $('noticeNo').removeEventListener('click', onNo);
-      hideNotice();
+      pendingConfirm = undefined;
+      notice.style.display = 'none';
+      notice.classList.remove('has-actions');
       resolve(value);
     };
     const onYes = () => done(true);
     const onNo = () => done(false);
+    pendingConfirm = (value) => {
+      $('noticeYes').removeEventListener('click', onYes);
+      $('noticeNo').removeEventListener('click', onNo);
+      resolve(value);
+    };
     $('noticeYes').addEventListener('click', onYes);
     $('noticeNo').addEventListener('click', onNo);
   });
+}
+
+/**
+ * Ensure the host permissions for this platform are granted (Firefox MV3 treats
+ * host permissions as optional). Must run from a user gesture. No-op on Chrome
+ * where they are granted at install, and when the permissions API is missing.
+ */
+async function ensurePermissions(domains: string[]): Promise<boolean> {
+  const origins = domains.map((d) => `*://*.${d}/*`);
+  try {
+    if (await browser.permissions.contains({ origins })) return true;
+    return await browser.permissions.request({ origins });
+  } catch {
+    return true;
+  }
 }
 
 function setBusy(value: boolean): void {
@@ -182,11 +223,19 @@ function applyErrorMessage(res: Extract<ApplyResponse, { ok: false }>, t: Messag
     case 'incomplete':
       return t.errIncomplete;
     case 'wrongPlatform':
+      if (res.detectedPlatform) {
+        const label = PLATFORMS[res.detectedPlatform]?.label ?? res.detectedPlatform;
+        return t.errWrongPlatformFor.replace('{s}', label);
+      }
       return t.errWrongPlatform;
     case 'noValid':
       return t.errNoValid;
     case 'applyFailed':
       return t.errApplyFailed;
+    case 'rollbackFailed':
+      return t.errRollbackFailed;
+    case 'versionTooNew':
+      return t.errVersionTooNew;
     default:
       return t.errCookie + (res.message ?? '');
   }
@@ -246,9 +295,12 @@ $('copyLinkBtn').addEventListener('click', () => {
 $('exportBtn').addEventListener('click', async () => {
   if (busy) return;
   const platform = selectedPlatformId();
+  const cfg = getPlatform(platform);
   const t = getMessages(currentLang);
   const input = $('sessionInput') as HTMLTextAreaElement;
   hideNotice();
+  if (cfg && !(await ensurePermissions(cfg.domains))) return;
+  if (busy) return;
   setBusy(true);
   try {
     const res = (await send({ type: 'EXPORT', platform })) as ExportResponse;
@@ -287,19 +339,28 @@ $('loginBtn').addEventListener('click', async () => {
     return;
   }
 
+  if (cfg && !(await ensurePermissions(cfg.domains))) return;
+
   // Destructive services (Google wipes every Google account) require a confirm.
   if (cfg?.confirmApply) {
     const confirmed = await showConfirm(t.confirmWipe.replace('{s}', cfg.label));
     if (!confirmed) return;
   }
 
+  if (busy) return; // guard against a second apply started while confirming
   setBusy(true);
   try {
     const res = (await send({ type: 'APPLY', platform, payload })) as ApplyResponse;
     if (res.ok) {
-      const skipped = (res.failed ?? 0) + (res.expiredSkipped ?? 0) + (res.mismatchedSkipped ?? 0);
-      if (skipped > 0) {
-        showStatus(t.warnPartial.replace('{n}', String(skipped)), 'warn');
+      const failed = res.failed ?? 0;
+      const expired = res.expiredSkipped ?? 0;
+      const mismatched = res.mismatchedSkipped ?? 0;
+      if (failed + expired + mismatched > 0) {
+        const msg = t.warnPartial
+          .replace('{f}', String(failed))
+          .replace('{e}', String(expired))
+          .replace('{m}', String(mismatched));
+        showStatus(msg, 'warn');
       } else {
         showStatus(t.status, 'success');
       }

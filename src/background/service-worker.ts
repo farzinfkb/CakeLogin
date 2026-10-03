@@ -1,10 +1,13 @@
 import browser from 'webextension-polyfill';
 import { getPlatform, tabMatchesFor } from '../lib/platforms';
 import { exportSession, applySession } from '../lib/strategies';
+import { validateRequest } from '../lib/messaging';
+import { createMutex } from '../lib/mutex';
 import type { WorkerRequest, ExportResponse, ApplyResponse } from '../types';
 
-/** Reject absurdly large payloads early (2 MB is far above any real session). */
-const MAX_PAYLOAD = 2 * 1024 * 1024;
+// Serialise all cookie work so two concurrent requests (double-click, two
+// popups, a popup reopened mid-flight) can never interleave clear/set cycles.
+const runExclusive = createMutex();
 
 /** Open the service after apply: reload every matching tab, or open one. */
 async function openOrReloadTabs(platformId: string): Promise<void> {
@@ -22,19 +25,6 @@ async function openOrReloadTabs(platformId: string): Promise<void> {
   }
 }
 
-function validate(message: unknown): WorkerRequest | null {
-  if (typeof message !== 'object' || message === null) return null;
-  const m = message as Record<string, unknown>;
-  if (m.type !== 'EXPORT' && m.type !== 'APPLY') return null;
-  if (typeof m.platform !== 'string' || !getPlatform(m.platform)) return null;
-  if (m.type === 'APPLY') {
-    if (typeof m.payload !== 'string' || m.payload.length === 0) return null;
-    if (m.payload.length > MAX_PAYLOAD) return null;
-    return { type: 'APPLY', platform: m.platform, payload: m.payload };
-  }
-  return { type: 'EXPORT', platform: m.platform };
-}
-
 async function handle(req: WorkerRequest): Promise<ExportResponse | ApplyResponse> {
   const cfg = getPlatform(req.platform)!;
   if (req.type === 'EXPORT') {
@@ -46,7 +36,7 @@ async function handle(req: WorkerRequest): Promise<ExportResponse | ApplyRespons
 }
 
 browser.runtime.onMessage.addListener((message: unknown) => {
-  const req = validate(message);
+  const req = validateRequest(message);
   if (!req) return Promise.resolve({ ok: false, error: 'generic', message: 'Bad request' });
-  return handle(req);
+  return runExclusive(() => handle(req));
 });

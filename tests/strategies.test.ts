@@ -78,12 +78,22 @@ describe('exportSession (token / ChatGPT)', () => {
     expect(res).toMatchObject({ ok: false, error: 'http' });
   });
 
-  it('wraps a valid session', async () => {
+  it('rejects an incomplete session that import could not use', async () => {
+    // sessionToken only -> import needs account.id + user.id too
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ sessionToken: 't' }) }),
+    );
+    const res = await exportSession('chatgpt', PLATFORMS.chatgpt);
+    expect(res).toMatchObject({ ok: false, error: 'noSession' });
+  });
+
+  it('wraps a fully importable session', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ sessionToken: 't', user: { id: 'u' } }),
+        json: () => Promise.resolve({ sessionToken: 't', account: { id: 'a' }, user: { id: 'u' } }),
       }),
     );
     const res = await exportSession('chatgpt', PLATFORMS.chatgpt);
@@ -124,16 +134,57 @@ describe('applySession (cookie)', () => {
     expect(res).toMatchObject({ ok: false, error: 'noValid' });
   });
 
-  it('rolls back and reports applyFailed when every set() fails', async () => {
-    setMock.mockResolvedValue(null); // every set fails
-    const snapshot = [cookie({ name: 'old' })];
-    // snapshot read (x2 domains? github has 1) then clears; make getAll return the old cookie
-    getAllMock.mockResolvedValue(snapshot.map((c) => ({ ...c, firstPartyDomain: '' })));
-    const payload = JSON.stringify(makeCookieEnvelope('github', [cookie()]));
+  it('rolls back the previous session when the new one fails to apply', async () => {
+    // The pre-existing cookie that must be restored.
+    getAllMock.mockResolvedValue([
+      { ...cookie({ name: 'old', value: 'KEEP' }), firstPartyDomain: '' },
+    ]);
+    // New cookie set() fails; restoring the old cookie succeeds.
+    setMock.mockImplementation((d: { name: string }) =>
+      Promise.resolve(d.name === 'old' ? { name: 'old' } : null),
+    );
+    const payload = JSON.stringify(makeCookieEnvelope('github', [cookie({ value: 'NEW' })]));
     const res = await applySession('github', PLATFORMS.github, payload);
     expect(res).toMatchObject({ ok: false, error: 'applyFailed' });
-    // rollback attempted to re-set the snapshot cookie
-    expect(setMock).toHaveBeenCalled();
+    // the snapshot cookie was re-set with its original value
+    const restored = setMock.mock.calls.find((c) => c[0].name === 'old');
+    expect(restored?.[0]).toMatchObject({ name: 'old', value: 'KEEP' });
+  });
+
+  it('reports rollbackFailed when restore also fails', async () => {
+    getAllMock.mockResolvedValue([{ ...cookie({ name: 'old' }), firstPartyDomain: '' }]);
+    setMock.mockResolvedValue(null); // everything fails, including restore
+    const payload = JSON.stringify(makeCookieEnvelope('github', [cookie()]));
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res).toMatchObject({ ok: false, error: 'rollbackFailed' });
+  });
+
+  it('rolls back when a critical cookie is present but fails to set', async () => {
+    getAllMock.mockResolvedValue([{ ...cookie({ name: 'old' }), firstPartyDomain: '' }]);
+    // user_session is GitHub's critical cookie; make only it fail, others succeed
+    setMock.mockImplementation((d: { name: string }) =>
+      Promise.resolve(d.name === 'user_session' ? null : { name: d.name }),
+    );
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [cookie({ name: 'user_session' }), cookie({ name: 'other' })]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res).toMatchObject({ ok: false, error: 'applyFailed' });
+  });
+
+  it('rejects a payload from a newer envelope version', async () => {
+    const payload = JSON.stringify({ v: 999, platform: 'github', cookies: [cookie()] });
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res).toMatchObject({ ok: false, error: 'versionTooNew' });
+  });
+
+  it('rejects a malformed cookie (numeric name) without going destructive', async () => {
+    const bad = JSON.stringify(
+      makeCookieEnvelope('github', [{ ...cookie(), name: 5 } as unknown as never]),
+    );
+    const res = await applySession('github', PLATFORMS.github, bad);
+    // no valid cookies survive shape validation -> treated as wrong platform/empty
+    expect(res.ok).toBe(false);
   });
 
   it('rejects invalid JSON', async () => {

@@ -7,8 +7,50 @@ import ar from '../src/locales/ar.json';
 
 const locales = { en, fa, zh, ru, ar } as const;
 
+// The full set of Messages keys. Keeping this explicit catches a key that is
+// missing from EVERY locale (which key-parity against `en` alone would not).
+const EXPECTED_KEYS = [
+  'dir',
+  'title',
+  'copyBtn',
+  'copied',
+  'placeGPT',
+  'placeCookie',
+  'loginBtn',
+  'exportBtn',
+  'exportSuccess',
+  'status',
+  'footer',
+  'errEmpty',
+  'errFormat',
+  'errIncomplete',
+  'errCookie',
+  'errNoSession',
+  'errWrongPlatform',
+  'errNoValid',
+  'errApplyFailed',
+  'errHttp',
+  'warnPartial',
+  'errRollbackFailed',
+  'errVersionTooNew',
+  'errWrongPlatformFor',
+  'confirmWipe',
+  'confirmYes',
+  'confirmNo',
+].sort();
+
 describe('locale files', () => {
   const baseKeys = Object.keys(en).sort();
+
+  it('en has exactly the expected Messages keys', () => {
+    expect(baseKeys).toEqual(EXPECTED_KEYS);
+  });
+
+  it('every locale has a valid dir', () => {
+    for (const [name, m] of Object.entries(locales)) {
+      expect(['ltr', 'rtl'], name).toContain(m.dir);
+    }
+  });
 
   for (const [name, messages] of Object.entries(locales)) {
     it(`${name} has exactly the same keys as en`, () => {
@@ -22,11 +64,12 @@ describe('locale files', () => {
     });
   }
 
-  it('keeps the {s} / {n} tokens consistent across locales', () => {
+  it('keeps interpolation tokens consistent across locales', () => {
     for (const messages of Object.values(locales)) {
       expect(messages.placeCookie).toContain('{s}');
       expect(messages.confirmWipe).toContain('{s}');
-      expect(messages.warnPartial).toContain('{n}');
+      expect(messages.errWrongPlatformFor).toContain('{s}');
+      for (const tok of ['{f}', '{e}', '{m}']) expect(messages.warnPartial).toContain(tok);
     }
   });
 });

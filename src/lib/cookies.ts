@@ -75,11 +75,39 @@ export function normalizeCookie(c: ExportedCookie): ExportedCookie {
   return out;
 }
 
+const VALID_SAME_SITE: SameSite[] = ['no_restriction', 'lax', 'strict', 'unspecified'];
+
+/**
+ * Validate the shape of an imported cookie (pure). Guards against malformed
+ * input (e.g. a numeric `name`) that would otherwise throw later during
+ * normalisation/setting — after cookies have already been cleared.
+ */
+export function isValidCookieShape(c: unknown): c is ExportedCookie {
+  if (typeof c !== 'object' || c === null) return false;
+  const o = c as Record<string, unknown>;
+  if (typeof o.name !== 'string' || o.name.length === 0) return false;
+  if (typeof o.value !== 'string') return false;
+  if (typeof o.domain !== 'string' || o.domain.length === 0) return false;
+  if (o.path !== undefined && typeof o.path !== 'string') return false;
+  if (o.sameSite !== undefined && !VALID_SAME_SITE.includes(o.sameSite as SameSite)) return false;
+  if (o.expirationDate !== undefined && typeof o.expirationDate !== 'number') return false;
+  return true;
+}
+
 /** Get all cookies across several domains, de-duplicated. */
 export async function getCookiesForDomains(domains: string[]): Promise<Cookies.Cookie[]> {
   const all: Cookies.Cookie[] = [];
   for (const domain of domains) {
-    const cookies = await browser.cookies.getAll({ domain });
+    let cookies: Cookies.Cookie[];
+    try {
+      cookies = await browser.cookies.getAll({ domain });
+    } catch {
+      // Firefox with First-Party Isolation requires an explicit firstPartyDomain.
+      cookies = await browser.cookies.getAll({
+        domain,
+        firstPartyDomain: null,
+      } as Cookies.GetAllDetailsType);
+    }
     all.push(...cookies);
   }
   return dedupeCookies(all);
@@ -127,23 +155,41 @@ function toSetDetails(cookie: ExportedCookie): Cookies.SetDetailsType {
   return details;
 }
 
-/** Apply an array of cookies, returning how many succeeded/failed. */
-export async function applyCookieArray(
-  cookies: ExportedCookie[],
-): Promise<{ applied: number; failed: number }> {
-  let applied = 0;
-  let failed = 0;
-  for (const cookie of cookies) {
-    if (!cookie || !cookie.name || !cookie.domain) continue;
-    const result = await setCookie(toSetDetails(normalizeCookie(cookie)));
-    if (result) applied++;
-    else failed++;
-  }
-  return { applied, failed };
+export interface ApplyCookiesResult {
+  applied: number;
+  failed: number;
+  /** Names of cookies that were set successfully. */
+  appliedNames: Set<string>;
 }
 
-/** Restore a previously captured snapshot (used for rollback). */
-export async function restoreCookies(domains: string[], snapshot: ExportedCookie[]): Promise<void> {
-  await clearCookies(domains);
-  await applyCookieArray(snapshot);
+/** Apply an array of cookies, returning counts and the set of applied names. */
+export async function applyCookieArray(cookies: ExportedCookie[]): Promise<ApplyCookiesResult> {
+  let applied = 0;
+  let failed = 0;
+  const appliedNames = new Set<string>();
+  for (const cookie of cookies) {
+    if (!isValidCookieShape(cookie)) continue;
+    const result = await setCookie(toSetDetails(normalizeCookie(cookie)));
+    if (result) {
+      applied++;
+      appliedNames.add(cookie.name);
+    } else {
+      failed++;
+    }
+  }
+  return { applied, failed, appliedNames };
+}
+
+/** Restore a previously captured snapshot. Returns false if anything failed. */
+export async function restoreCookies(
+  domains: string[],
+  snapshot: ExportedCookie[],
+): Promise<boolean> {
+  try {
+    await clearCookies(domains);
+    const { failed } = await applyCookieArray(snapshot);
+    return failed === 0;
+  } catch {
+    return false;
+  }
 }

@@ -19,7 +19,10 @@
   "errNoValid": "No valid (non-expired) cookies to apply.",
   "errApplyFailed": "Could not apply the session; your previous session was restored.",
   "errHttp": "Couldn't read the session. Make sure you're logged in and try again.",
-  "warnPartial": "Applied, but {n} cookie(s) were skipped.",
+  "warnPartial": "Applied. Skipped — failed: {f}, expired: {e}, other: {m}.",
+  "errRollbackFailed": "Apply failed and the previous session could not be fully restored. Please sign in manually.",
+  "errVersionTooNew": "This export was made by a newer version. Please update the extension.",
+  "errWrongPlatformFor": "This session is for {s}, not the selected service.",
   "confirmWipe": "This signs out all current {s} accounts in this browser. Continue?",
   "confirmYes": "Continue",
   "confirmNo": "Cancel"

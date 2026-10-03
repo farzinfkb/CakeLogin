@@ -154,7 +154,9 @@ describe('applyCookieArray', () => {
     } as ExportedCookie;
     setMock.mockResolvedValueOnce({ name: 'a' }).mockResolvedValueOnce(null);
     const res = await applyCookieArray([good, { ...good, name: 'b' }]);
-    expect(res).toEqual({ applied: 1, failed: 1 });
+    expect(res.applied).toBe(1);
+    expect(res.failed).toBe(1);
+    expect(res.appliedNames.has('a')).toBe(true);
   });
 });
 

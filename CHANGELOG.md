@@ -3,6 +3,47 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.2.0] — 2026-10-04
+
+### Added
+
+- **Firefox support**: `npm run build:firefox` emits `dist-firefox/` with a
+  Firefox MV3 manifest (module `background.scripts`, `incognito: "spanning"`,
+  `browser_specific_settings.gecko.id`, `data_collection_permissions: none`).
+  On Firefox, host permissions are requested on demand (`permissions.request`),
+  and cookie reads fall back to `firstPartyDomain: null` under First-Party
+  Isolation.
+- A worker-level **mutex** serialises apply/export so concurrent requests
+  (double-click, two popups) can't interleave their clear/set cycles.
+- **Rollback is now exception-safe**: anything that throws after cookies are
+  cleared triggers a restore; a failed restore reports `rollbackFailed`.
+  Imported cookies are shape-validated before anything destructive happens.
+- Per-platform **critical cookies** (e.g. `user_session`, `sessionKey`,
+  `auth_token`): if a critical cookie is present but fails to set, the apply is
+  rolled back instead of reported as a partial success.
+- Reject exports from a **newer envelope version** with an "update the
+  extension" message; more precise "this session is for X" wrong-tab message.
+- `web-ext lint` in CI (clean), a README EN/FA sync check, and a release-time
+  check that the git tag matches `package.json`.
+- More tests: mutex, message validation, rollback (restore verified),
+  critical-cookie failure, version-too-new, locale `dir` and key completeness
+  (68 tests total).
+
+### Changed
+
+- ChatGPT export now validates the full session (token + account id + user id)
+  so an export can never fail as "incomplete" on import.
+- `warnPartial` shows failed / expired / mismatched counts separately.
+- Telegram link hardened with `rel="noopener noreferrer"`; SVG icons rendered
+  via `DOMParser` instead of `innerHTML`.
+- ESLint now lints `scripts/` (Node globals) instead of ignoring them.
+
+### Breaking
+
+- The export format is the versioned envelope `{ v, platform, createdAt, … }`.
+  Older versions of this extension that expect a bare cookie array **cannot**
+  import a 2.2.0 export. This version still imports the old formats.
+
 ## [2.1.0] — 2026-10-03
 
 ### Added

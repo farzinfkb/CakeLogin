@@ -38,6 +38,8 @@ manifest.browser_specific_settings = {
   gecko: {
     id: 'session-login@paydarservers',
     strict_min_version: '128.0',
+    // The extension collects/transmits no user data (everything is local).
+    data_collection_permissions: { required: ['none'] },
   },
 };
 
