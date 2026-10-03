@@ -2,120 +2,206 @@
 <html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
     <style>
+        :root {
+            --accent: #10a37f;
+            --accent-2: #0ea5a0;
+            --bg-0: #0b0f17;
+            --bg-1: #131a26;
+            --surface: rgba(255, 255, 255, 0.045);
+            --surface-2: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.09);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text: #e8ecf3;
+            --text-dim: #8b95a7;
+            --text-faint: #5b6577;
+            --radius: 18px;
+            --radius-sm: 11px;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { margin: 0; }
+
         body {
-            font-family: system-ui, -apple-system, 'Vazirmatn', sans-serif;
+            font-family: 'Inter', 'Vazirmatn', system-ui, -apple-system, sans-serif;
             width: 380px;
-            padding: 15px;
-            background-color: #fef08a;
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            transition: all 0.3s ease;
+            padding: 16px;
+            color: var(--text);
+            background:
+                radial-gradient(120% 100% at 0% 0%, rgba(16,163,127,0.16), transparent 45%),
+                radial-gradient(130% 120% at 100% 0%, rgba(99,102,241,0.14), transparent 50%),
+                linear-gradient(160deg, var(--bg-1), var(--bg-0));
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+            transition: color .3s ease;
         }
+
+        /* نور محیطی که با رنگ اکسنت هر سرویس عوض می‌شود */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -40% -20% auto -20%;
+            height: 220px;
+            background: radial-gradient(60% 100% at 50% 0%, var(--accent), transparent 70%);
+            opacity: 0.18;
+            filter: blur(30px);
+            pointer-events: none;
+            transition: background .45s ease;
+            z-index: 0;
+        }
+
         .container {
+            position: relative;
+            z-index: 1;
             width: 100%;
-            background: white;
+            background: var(--surface);
+            backdrop-filter: blur(22px) saturate(140%);
+            -webkit-backdrop-filter: blur(22px) saturate(140%);
             padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            box-sizing: border-box;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow:
+                0 20px 50px -20px rgba(0,0,0,0.65),
+                inset 0 1px 0 rgba(255,255,255,0.06);
         }
+
         .header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 15px;
+            margin-bottom: 18px;
         }
         .header-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 11px;
         }
         .header img {
-            width: 32px;
-            height: 32px;
-            border-radius: 6px;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            box-shadow: 0 0 0 1px var(--border-strong), 0 6px 16px -6px var(--accent);
         }
-        h3 { margin: 0; color: #1f2937; font-size: 16px;}
-        select {
-            padding: 4px 8px;
-            border-radius: 6px;
-            border: 1px solid #e5e7eb;
-            background-color: #f9fafb;
+        h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            background: linear-gradient(90deg, #fff, var(--text-dim));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        select#langSelect {
+            padding: 6px 9px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background-color: var(--surface-2);
+            color: var(--text-dim);
+            font-family: inherit;
             font-size: 12px;
-            color: #374151;
+            font-weight: 500;
             cursor: pointer;
             outline: none;
+            transition: border-color .2s, color .2s;
         }
+        select#langSelect:hover { border-color: var(--border-strong); color: var(--text); }
+        select#langSelect option { background: #141a26; color: var(--text); }
+
         .platform-switcher {
             display: flex;
-            background: #f3f4f6;
-            border-radius: 8px;
+            gap: 3px;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid var(--border);
+            border-radius: 13px;
             padding: 4px;
-            margin-bottom: 15px;
+            margin-bottom: 16px;
         }
-        .platform-switcher label {
-            flex: 1;
-            text-align: center;
-            cursor: pointer;
-        }
+        .platform-switcher label { flex: 1; cursor: pointer; }
         .platform-switcher input { display: none; }
         .platform-switcher span {
             display: block;
-            padding: 6px 2px;
-            border-radius: 6px;
+            text-align: center;
+            padding: 8px 2px;
+            border-radius: 9px;
             font-size: 12px;
-            font-weight: bold;
-            color: #6b7280;
-            transition: all 0.2s;
+            font-weight: 600;
+            color: var(--text-dim);
             white-space: nowrap;
+            transition: all .25s cubic-bezier(.4,0,.2,1);
         }
+        .platform-switcher label:hover span { color: var(--text); }
         .platform-switcher input:checked + span {
-            background: white;
-            color: #10a37f;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 6px 16px -6px var(--accent), inset 0 1px 0 rgba(255,255,255,0.25);
         }
+
         .link-box {
-            background-color: #f3f4f6;
-            padding: 8px 10px;
-            border-radius: 6px;
-            font-size: 11px;
-            margin-bottom: 15px;
+            background: var(--surface-2);
+            padding: 9px 11px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border: 1px solid #e5e7eb;
+            gap: 8px;
+            border: 1px solid var(--border);
         }
-        .link-box code { color: #10a37f; user-select: all; font-family: monospace; font-size: 12px; direction: ltr;}
-        .link-box button {
-            background-color: #e5e7eb;
-            color: #374151;
-            border: none;
-            padding: 4px 8px;
+        .link-box code {
+            color: var(--accent);
+            user-select: all;
+            font-family: 'JetBrains Mono', monospace;
             font-size: 11px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: 500;
+            direction: ltr;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
-        .link-box button:hover { background-color: #d1d5db; }
+        .link-box button {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+            padding: 5px 11px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all .2s;
+        }
+        .link-box button:hover { background: rgba(255,255,255,0.14); border-color: var(--accent); }
+
         textarea {
             width: 100%;
-            height: 90px;
-            margin-bottom: 15px;
-            padding: 10px;
-            border: 2px solid #e5e7eb;
-            border-radius: 6px;
-            font-family: monospace;
+            height: 96px;
+            margin-bottom: 16px;
+            padding: 12px;
+            color: var(--text);
+            background: rgba(0,0,0,0.28);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.5;
             resize: none;
-            box-sizing: border-box;
             direction: ltr;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
         }
-        textarea:focus { border-color: #10a37f; outline: none; }
-        
-        /* استایل دکمه‌های جدید */
+        textarea::placeholder { color: var(--text-faint); }
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+        }
+
         .action-buttons {
             display: flex;
             gap: 10px;
@@ -123,52 +209,122 @@
         }
         .main-btn, .export-btn {
             flex: 1;
-            color: white;
             border: none;
-            padding: 10px;
+            padding: 12px;
+            font-family: inherit;
             font-size: 13px;
-            border-radius: 6px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            border-radius: var(--radius-sm);
             cursor: pointer;
-            font-weight: bold;
-            transition: background-color 0.2s;
+            transition: transform .15s ease, box-shadow .25s ease, background .2s;
         }
-        .main-btn { background-color: #10a37f; }
-        .main-btn:hover { background-color: #0e906f; }
-        .export-btn { background-color: #3b82f6; }
-        .export-btn:hover { background-color: #2563eb; }
-        
+        .main-btn:active, .export-btn:active { transform: translateY(1px) scale(0.99); }
+        .main-btn {
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 10px 24px -10px var(--accent), inset 0 1px 0 rgba(255,255,255,0.25);
+        }
+        .main-btn:hover {
+            box-shadow: 0 14px 30px -10px var(--accent), inset 0 1px 0 rgba(255,255,255,0.3);
+            transform: translateY(-1px);
+        }
+        .export-btn {
+            color: var(--text);
+            background: var(--surface-2);
+            border: 1px solid var(--border-strong);
+        }
+        .export-btn:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+
         .footer {
-            margin-top: 15px;
+            margin-top: 18px;
             text-align: center;
-            color: #6b7280;
+            color: var(--text-faint);
             font-size: 11px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+        }
+        .footer::before {
+            content: "";
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), transparent);
+            margin-bottom: 2px;
         }
         .telegram-link {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 4px;
-            color: #0088cc;
+            gap: 5px;
+            color: var(--text-dim);
             text-decoration: none;
-            font-weight: bold;
+            font-weight: 600;
             font-size: 12px;
             direction: ltr;
+            padding: 4px 10px;
+            border-radius: 20px;
+            transition: all .2s;
         }
-        .telegram-link:hover { color: #006699; }
+        .telegram-link:hover { color: #38bdf8; background: rgba(56,189,248,0.1); }
+
         #status {
-            color: #059669;
-            font-size: 12px;
-            text-align: center;
-            margin-top: 10px;
             display: none;
-            font-weight: bold;
+            margin-top: 12px;
+            padding: 9px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            color: #fff;
+            background: color-mix(in srgb, var(--accent) 20%, transparent);
+            border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+            animation: pop .3s cubic-bezier(.34,1.56,.64,1);
+        }
+        @keyframes pop {
+            from { opacity: 0; transform: translateY(6px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* تم روشن (برای کاربرانی که سیستمشان روشن است) */
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg-0: #dfe5ef;
+                --bg-1: #eef2f8;
+                --surface: rgba(255,255,255,0.78);
+                --surface-2: rgba(255,255,255,0.95);
+                --border: rgba(15,23,42,0.1);
+                --border-strong: rgba(15,23,42,0.18);
+                --text: #0f172a;
+                --text-dim: #475569;
+                --text-faint: #94a3b8;
+            }
+            body {
+                background:
+                    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 45%),
+                    radial-gradient(130% 120% at 100% 0%, rgba(99,102,241,0.22), transparent 50%),
+                    linear-gradient(160deg, var(--bg-1), var(--bg-0));
+            }
+            body::before { opacity: 0.4; filter: blur(34px); }
+            .container {
+                border-color: rgba(255,255,255,0.9);
+                box-shadow:
+                    0 24px 55px -22px rgba(15,23,42,0.32),
+                    0 2px 6px rgba(15,23,42,0.06),
+                    inset 0 1px 0 rgba(255,255,255,0.95);
+            }
+            select#langSelect option { background: #fff; color: var(--text); }
+            textarea, .platform-switcher { background: rgba(255,255,255,0.6); }
+            .link-box { background: rgba(255,255,255,0.7); }
+            h3 { background: linear-gradient(90deg, #0f172a, #475569); -webkit-background-clip: text; background-clip: text; }
         }
     </style>
 </head>
-<body>
+<body data-platform="chatgpt">
     <div class="container">
         <div class="header">
             <div class="header-left">
@@ -183,7 +339,7 @@
                 <option value="ar">العربية (Arabic)</option>
             </select>
         </div>
-        
+
         <div class="platform-switcher">
             <label>
                 <input type="radio" name="platform" value="chatgpt" checked>
@@ -209,15 +365,14 @@
         </div>
 
         <textarea id="sessionInput" placeholder="Paste data here"></textarea>
-        
-        <!-- دکمه‌های ایمپورت و اکسپورت -->
+
         <div class="action-buttons">
             <button id="exportBtn" class="export-btn">Export & Copy</button>
             <button id="loginBtn" class="main-btn">Apply & Login</button>
         </div>
 
         <div id="status">Session applied successfully!</div>
-        
+
         <div class="footer">
             <span id="t-footer">Built by Paydar Server Team</span>
             <a href="https://t.me/PaydarServers" target="_blank" class="telegram-link">
