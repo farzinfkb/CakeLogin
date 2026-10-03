@@ -1,26 +1,75 @@
+// ---------------------------------------------------
+// پیکربندی پلتفرم‌ها
+//   type: 'token'  -> ChatGPT (توکن خاص + chunking)
+//   type: 'cookie' -> Canva / Claude / GitHub (آرایه کوکی)
+// ---------------------------------------------------
+const PLATFORMS = {
+    chatgpt: {
+        type: "token",
+        domain: "chatgpt.com",
+        url: "https://chatgpt.com",
+        tabMatch: "*://*.chatgpt.com/*",
+        apiLink: "https://chatgpt.com/api/auth/session"
+    },
+    canva: {
+        type: "cookie",
+        domain: "canva.com",
+        url: "https://www.canva.com",
+        tabMatch: "*://*.canva.com/*"
+    },
+    claude: {
+        type: "cookie",
+        domain: "claude.ai",
+        url: "https://claude.ai",
+        tabMatch: "*://*.claude.ai/*"
+    },
+    github: {
+        type: "cookie",
+        domain: "github.com",
+        url: "https://github.com",
+        tabMatch: "*://*.github.com/*"
+    }
+};
+
 const i18n = {
-    en: { dir: "ltr", title: "Session Login", copyBtn: "Copy", copied: "Copied!", placeGPT: "Paste ChatGPT Session text here", placeCanva: "Paste Canva Cookie JSON array here", loginBtn: "Apply & Login", exportBtn: "Export Session", exportSuccess: "Exported & Copied!", footer: "Built by Paydar Server Team", errEmpty: "Please paste the data.", errFormat: "Error processing JSON.", errIncomplete: "Incomplete data.", errCookie: "Error: ", errNoSession: "No active session found!" },
-    fa: { dir: "rtl", title: "ورود با سشن", copyBtn: "کپی", copied: "کپی شد!", placeGPT: "متن سشن ChatGPT را اینجا پیست کنید", placeCanva: "آرایه JSON کوکی‌های Canva را اینجا پیست کنید", loginBtn: "ورود به اکانت", exportBtn: "استخراج سشن", exportSuccess: "کپی شد!", footer: "ساخته شده توسط تیم پایدارسرور", errEmpty: "لطفاً داده‌ها را وارد کنید.", errFormat: "خطا در پردازش JSON.", errIncomplete: "اطلاعات ناقص است.", errCookie: "خطا: ", errNoSession: "سشن فعالی یافت نشد! ابتدا لاگین کنید." },
-    zh: { dir: "ltr", title: "会话登录", copyBtn: "复制", copied: "已复制！", placeGPT: "在此粘贴 ChatGPT 会话", placeCanva: "在此粘贴 Canva Cookie JSON", loginBtn: "应用并登录", exportBtn: "导出当前会话", exportSuccess: "已复制！", footer: "由 Paydar Server 团队构建", errEmpty: "请粘贴数据。", errFormat: "JSON处理错误。", errIncomplete: "数据不完整。", errCookie: "错误： ", errNoSession: "未找到活动会话！" },
-    ru: { dir: "ltr", title: "Вход в сессию", copyBtn: "Копировать", copied: "Скопировано!", placeGPT: "Вставьте текст ChatGPT", placeCanva: "Вставьте JSON Canva", loginBtn: "Применить и войти", exportBtn: "Экспорт сессии", exportSuccess: "Скопировано!", footer: "Создано командой Paydar Server", errEmpty: "Вставьте данные.", errFormat: "Ошибка обработки JSON.", errIncomplete: "Неполные данные.", errCookie: "Ошибка: ", errNoSession: "Активная сессия не найдена!" },
-    ar: { dir: "rtl", title: "تسجيل الدخول", copyBtn: "نسخ", copied: "تم النسخ!", placeGPT: "الصق نص جلسة ChatGPT", placeCanva: "الصق ملف JSON لملفات تعريف Canva", loginBtn: "تسجيل الدخول", exportBtn: "استخراج الجلسة", exportSuccess: "تم النسخ!", footer: "تم الإنشاء بواسطة فريق Paydar Server", errEmpty: "الرجاء لصق البيانات.", errFormat: "خطأ في معالجة JSON.", errIncomplete: "بيانات غير مكتملة.", errCookie: "خطأ: ", errNoSession: "لم يتم العثور على جلسة نشطة!" }
+    en: { dir: "ltr", title: "Session Login", copyBtn: "Copy", copied: "Copied!", placeGPT: "Paste ChatGPT Session text here", placeCanva: "Paste Canva Cookie JSON array here", placeClaude: "Paste Claude Cookie JSON array here", placeGitHub: "Paste GitHub Cookie JSON array here", loginBtn: "Apply & Login", exportBtn: "Export Session", exportSuccess: "Exported & Copied!", status: "Session applied successfully!", footer: "Built by Paydar Server Team", errEmpty: "Please paste the data.", errFormat: "Error processing JSON.", errIncomplete: "Incomplete data.", errCookie: "Error: ", errNoSession: "No active session found!" },
+    fa: { dir: "rtl", title: "ورود با سشن", copyBtn: "کپی", copied: "کپی شد!", placeGPT: "متن سشن ChatGPT را اینجا پیست کنید", placeCanva: "آرایه JSON کوکی‌های Canva را اینجا پیست کنید", placeClaude: "آرایه JSON کوکی‌های Claude را اینجا پیست کنید", placeGitHub: "آرایه JSON کوکی‌های GitHub را اینجا پیست کنید", loginBtn: "ورود به اکانت", exportBtn: "استخراج سشن", exportSuccess: "کپی شد!", status: "سشن با موفقیت اعمال شد!", footer: "ساخته شده توسط تیم پایدارسرور", errEmpty: "لطفاً داده‌ها را وارد کنید.", errFormat: "خطا در پردازش JSON.", errIncomplete: "اطلاعات ناقص است.", errCookie: "خطا: ", errNoSession: "سشن فعالی یافت نشد! ابتدا لاگین کنید." },
+    zh: { dir: "ltr", title: "会话登录", copyBtn: "复制", copied: "已复制！", placeGPT: "在此粘贴 ChatGPT 会话", placeCanva: "在此粘贴 Canva Cookie JSON", placeClaude: "在此粘贴 Claude Cookie JSON", placeGitHub: "在此粘贴 GitHub Cookie JSON", loginBtn: "应用并登录", exportBtn: "导出当前会话", exportSuccess: "已复制！", status: "会话应用成功！", footer: "由 Paydar Server 团队构建", errEmpty: "请粘贴数据。", errFormat: "JSON处理错误。", errIncomplete: "数据不完整。", errCookie: "错误： ", errNoSession: "未找到活动会话！" },
+    ru: { dir: "ltr", title: "Вход в сессию", copyBtn: "Копировать", copied: "Скопировано!", placeGPT: "Вставьте текст ChatGPT", placeCanva: "Вставьте JSON Canva", placeClaude: "Вставьте JSON Claude", placeGitHub: "Вставьте JSON GitHub", loginBtn: "Применить и войти", exportBtn: "Экспорт сессии", exportSuccess: "Скопировано!", status: "Сессия успешно применена!", footer: "Создано командой Paydar Server", errEmpty: "Вставьте данные.", errFormat: "Ошибка обработки JSON.", errIncomplete: "Неполные данные.", errCookie: "Ошибка: ", errNoSession: "Активная сессия не найдена!" },
+    ar: { dir: "rtl", title: "تسجيل الدخول", copyBtn: "نسخ", copied: "تم النسخ!", placeGPT: "الصق نص جلسة ChatGPT", placeCanva: "الصق ملف JSON لملفات تعريف Canva", placeClaude: "الصق ملف JSON لملفات تعريف Claude", placeGitHub: "الصق ملف JSON لملفات تعريف GitHub", loginBtn: "تسجيل الدخول", exportBtn: "استخراج الجلسة", exportSuccess: "تم النسخ!", status: "تم تطبيق الجلسة بنجاح!", footer: "تم الإنشاء بواسطة فريق Paydar Server", errEmpty: "الرجاء لصق البيانات.", errFormat: "خطأ في معالجة JSON.", errIncomplete: "بيانات غير مكتملة.", errCookie: "خطأ: ", errNoSession: "لم يتم العثور على جلسة نشطة!" }
 };
 
 let currentLang = "en";
 
+function getPlatform() {
+    return document.querySelector('input[name="platform"]:checked').value;
+}
+
+function placeholderFor(platform, t) {
+    switch (platform) {
+        case "chatgpt": return t.placeGPT;
+        case "canva":   return t.placeCanva;
+        case "claude":  return t.placeClaude;
+        case "github":  return t.placeGitHub;
+        default:        return "";
+    }
+}
+
 function updateUIForPlatform() {
-    const platform = document.querySelector('input[name="platform"]:checked').value;
+    const platform = getPlatform();
+    const cfg = PLATFORMS[platform];
     const apiLinkBox = document.getElementById('apiLinkBox');
     const sessionInput = document.getElementById('sessionInput');
     const t = i18n[currentLang] || i18n["en"];
-    
-    if (platform === 'chatgpt') {
+
+    // باکس لینک API فقط برای حالت توکن (ChatGPT) معنا دارد
+    if (cfg.type === "token") {
+        document.getElementById('apiLink').innerText = cfg.apiLink;
         apiLinkBox.style.display = 'flex';
-        sessionInput.placeholder = t.placeGPT;
     } else {
         apiLinkBox.style.display = 'none';
-        sessionInput.placeholder = t.placeCanva;
     }
+    sessionInput.placeholder = placeholderFor(platform, t);
 }
 
 function applyLanguage(lang) {
@@ -29,7 +78,7 @@ function applyLanguage(lang) {
     currentLang = lang;
     document.documentElement.lang = lang;
     document.documentElement.dir = t.dir;
-    
+
     document.getElementById('t-title').innerText = t.title;
     document.getElementById('copyLinkBtn').innerText = t.copyBtn;
     document.getElementById('loginBtn').innerText = t.loginBtn;
@@ -72,36 +121,60 @@ function showStatus(text, color = "#059669") {
     setTimeout(() => { statusDiv.style.display = "none"; }, 2500);
 }
 
+const setCookieAsync = (cookieProps) =>
+    new Promise((resolve) => chrome.cookies.set(cookieProps, resolve));
+
+// حذف همه کوکی‌های یک دامنه
+async function clearCookies(domain) {
+    const cookies = await chrome.cookies.getAll({ domain });
+    for (let cookie of cookies) {
+        let base = cookie.domain.startsWith('.') ? cookie.domain.substring(1) : cookie.domain;
+        let cookieUrl = "https://" + base + cookie.path;
+        await new Promise(resolve => chrome.cookies.remove({ url: cookieUrl, name: cookie.name }, resolve));
+    }
+}
+
+// باز کردن/ری‌لود تب سرویس
+function openOrReloadTab(cfg) {
+    chrome.tabs.query({ url: cfg.tabMatch }, function(tabs) {
+        if (tabs.length > 0) chrome.tabs.reload(tabs[0].id);
+        else chrome.tabs.create({ url: cfg.url });
+    });
+}
+
 // ---------------------------------------------------
 // منطق خروجی گرفتن (Export)
 // ---------------------------------------------------
 document.getElementById('exportBtn').addEventListener('click', async () => {
-    const platform = document.querySelector('input[name="platform"]:checked').value;
+    const platform = getPlatform();
+    const cfg = PLATFORMS[platform];
     const t = i18n[currentLang] || i18n["en"];
     const sessionInput = document.getElementById('sessionInput');
-    
+
     try {
-        if (platform === 'chatgpt') {
-            const response = await fetch("https://chatgpt.com/api/auth/session");
+        if (cfg.type === "token") {
+            // ChatGPT: خواندن سشن از API
+            const response = await fetch(cfg.apiLink);
             const data = await response.json();
-            
+
             if (!data || !data.sessionToken) {
                 alert(t.errNoSession);
                 return;
             }
-            
+
             const exportStr = JSON.stringify(data, null, 2);
             sessionInput.value = exportStr;
             await navigator.clipboard.writeText(exportStr);
             showStatus(t.exportSuccess, "#2563eb");
-            
-        } else if (platform === 'canva') {
-            const cookies = await chrome.cookies.getAll({ domain: "canva.com" });
+
+        } else {
+            // Canva / Claude / GitHub: خروجی آرایه کوکی
+            const cookies = await chrome.cookies.getAll({ domain: cfg.domain });
             if (cookies.length === 0) {
                 alert(t.errNoSession);
                 return;
             }
-            
+
             const formattedCookies = cookies.map(c => ({
                 domain: c.domain,
                 expirationDate: c.expirationDate,
@@ -115,7 +188,7 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
                 storeId: c.storeId,
                 value: c.value
             }));
-            
+
             const exportStr = JSON.stringify(formattedCookies, null, 2);
             sessionInput.value = exportStr;
             await navigator.clipboard.writeText(exportStr);
@@ -131,7 +204,8 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
 // ---------------------------------------------------
 document.getElementById('loginBtn').addEventListener('click', async () => {
     const rawInput = document.getElementById('sessionInput').value.trim();
-    const platform = document.querySelector('input[name="platform"]:checked').value;
+    const platform = getPlatform();
+    const cfg = PLATFORMS[platform];
     const t = i18n[currentLang] || i18n["en"];
 
     if (!rawInput) {
@@ -139,15 +213,11 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
         return;
     }
 
-    const setCookieAsync = (cookieProps) => {
-        return new Promise((resolve) => chrome.cookies.set(cookieProps, resolve));
-    };
-
     try {
-        if (platform === 'chatgpt') {
+        if (cfg.type === "token") {
+            // ---------- ChatGPT ----------
             let sessionToken = "", accountId = "", userId = "", userName = "";
-            
-            // استخراج اطلاعات به صورت دقیق از JSON یا بازگشت به حالت Regex
+
             try {
                 const data = JSON.parse(rawInput);
                 sessionToken = data.sessionToken;
@@ -171,62 +241,42 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
                 return;
             }
 
-            const url = "https://chatgpt.com";
-            const exactExpiration = 1819096947; 
+            const url = cfg.url;
+            const exactExpiration = 1819096947;
 
-            // پاکسازی کوکی‌های قبلی
-            const cookies = await chrome.cookies.getAll({ domain: "chatgpt.com" });
-            for (let cookie of cookies) {
-                let cookieUrl = "https://" + (cookie.domain.startsWith('.') ? cookie.domain.substring(1) : cookie.domain) + cookie.path;
-                await new Promise(resolve => chrome.cookies.remove({ url: cookieUrl, name: cookie.name }, resolve));
-            }
-            
-            // منطق جدید: تکه‌تکه کردن توکن‌های غول‌پیکر (Chunking) برای عبور از محدودیت 4KB کروم
+            await clearCookies(cfg.domain);
+
+            // تکه‌تکه کردن توکن‌های بزرگ‌تر از ۴KB (محدودیت کروم)
             const CHUNK_SIZE = 3900;
             if (sessionToken.length > CHUNK_SIZE) {
                 const numChunks = Math.ceil(sessionToken.length / CHUNK_SIZE);
                 for (let i = 0; i < numChunks; i++) {
                     const chunkValue = sessionToken.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
                     await setCookieAsync({
-                        url: url,
-                        domain: ".chatgpt.com",
+                        url: url, domain: ".chatgpt.com",
                         name: `__Secure-next-auth.session-token.${i}`,
-                        value: chunkValue,
-                        path: "/",
-                        sameSite: "lax",
-                        secure: true,
-                        httpOnly: true,
-                        expirationDate: exactExpiration
+                        value: chunkValue, path: "/", sameSite: "lax",
+                        secure: true, httpOnly: true, expirationDate: exactExpiration
                     });
                 }
             } else {
-                // تزریق توکن‌های استاندارد
                 await setCookieAsync({
-                    url: url,
-                    domain: ".chatgpt.com",
+                    url: url, domain: ".chatgpt.com",
                     name: "__Secure-next-auth.session-token",
-                    value: sessionToken,
-                    path: "/",
-                    sameSite: "lax",
-                    secure: true,
-                    httpOnly: true,
-                    expirationDate: exactExpiration
+                    value: sessionToken, path: "/", sameSite: "lax",
+                    secure: true, httpOnly: true, expirationDate: exactExpiration
                 });
             }
 
-            // اعمال سایر کوکی‌های الزامی
             await setCookieAsync({ url: url, name: "_account", value: accountId, path: "/", sameSite: "lax", secure: false, httpOnly: false, expirationDate: exactExpiration });
             await setCookieAsync({ url: url, domain: ".chatgpt.com", name: "_puid", value: userId, path: "/", sameSite: "lax", secure: true, httpOnly: false, expirationDate: exactExpiration });
             await setCookieAsync({ url: url, name: "oai-gn", value: encodeURIComponent(userName), path: "/", sameSite: "lax", secure: false, httpOnly: false });
 
             showStatus(t.status);
-            
-            chrome.tabs.query({ url: "*://*.chatgpt.com/*" }, function(tabs) {
-                if (tabs.length > 0) chrome.tabs.reload(tabs[0].id);
-                else chrome.tabs.create({ url: url });
-            });
+            openOrReloadTab(cfg);
 
-        } else if (platform === 'canva') {
+        } else {
+            // ---------- Canva / Claude / GitHub ----------
             let cookiesArray;
             try {
                 cookiesArray = JSON.parse(rawInput);
@@ -236,16 +286,11 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
                 return;
             }
 
-            const canvaUrl = "https://www.canva.com";
-            const existingCookies = await chrome.cookies.getAll({ domain: "canva.com" });
-            
-            for (let cookie of existingCookies) {
-                let cookieUrl = "https://" + (cookie.domain.startsWith('.') ? cookie.domain.substring(1) : cookie.domain) + cookie.path;
-                await new Promise(resolve => chrome.cookies.remove({ url: cookieUrl, name: cookie.name }, resolve));
-            }
+            await clearCookies(cfg.domain);
 
             for (let cookie of cookiesArray) {
-                let cookieUrl = "https://" + (cookie.domain.startsWith('.') ? cookie.domain.substring(1) : cookie.domain) + cookie.path;
+                let base = cookie.domain && cookie.domain.startsWith('.') ? cookie.domain.substring(1) : cookie.domain;
+                let cookieUrl = "https://" + base + cookie.path;
                 let newCookie = {
                     url: cookieUrl,
                     name: cookie.name,
@@ -255,21 +300,17 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
                     httpOnly: cookie.httpOnly,
                     sameSite: cookie.sameSite
                 };
-                
+
                 if (!cookie.hostOnly && cookie.domain) newCookie.domain = cookie.domain;
                 if (!cookie.session && cookie.expirationDate) newCookie.expirationDate = cookie.expirationDate;
-                
+
                 await setCookieAsync(newCookie);
             }
 
             showStatus(t.status);
-            
-            chrome.tabs.query({ url: "*://*.canva.com/*" }, function(tabs) {
-                if (tabs.length > 0) chrome.tabs.reload(tabs[0].id);
-                else chrome.tabs.create({ url: canvaUrl });
-            });
+            openOrReloadTab(cfg);
         }
-        
+
         setTimeout(() => { document.getElementById('sessionInput').value = ''; }, 2000);
 
     } catch (error) {

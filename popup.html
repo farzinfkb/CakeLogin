@@ -65,12 +65,13 @@
         .platform-switcher input { display: none; }
         .platform-switcher span {
             display: block;
-            padding: 6px 0;
+            padding: 6px 2px;
             border-radius: 6px;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             color: #6b7280;
             transition: all 0.2s;
+            white-space: nowrap;
         }
         .platform-switcher input:checked + span {
             background: white;
@@ -191,6 +192,14 @@
             <label>
                 <input type="radio" name="platform" value="canva">
                 <span>Canva</span>
+            </label>
+            <label>
+                <input type="radio" name="platform" value="claude">
+                <span>Claude</span>
+            </label>
+            <label>
+                <input type="radio" name="platform" value="github">
+                <span>GitHub</span>
             </label>
         </div>
 
