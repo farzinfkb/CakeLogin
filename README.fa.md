@@ -49,13 +49,38 @@
 - 📋 خروجی به‌صورت خودکار در **کلیپ‌بورد** کپی می‌شود
 - 🔒 **کاملاً محلی** — بدون سرور، بدون ردیابی، بدون کد ریموت
 
+## تکنولوژی
+
+TypeScript · Vite + [@crxjs/vite-plugin](https://crxjs.dev) · Manifest V3 ·
+[webextension-polyfill](https://github.com/mozilla/webextension-polyfill) (چندمرورگری) ·
+Vitest · ESLint + Prettier. بدون فریم‌ورک UI. کل منطق کوکی در یک **service worker** پس‌زمینه
+اجرا می‌شود و پاپ‌آپ فقط UI را هدایت می‌کند.
+
 ## نصب (از سورس)
 
-۱. این مخزن را دانلود یا clone کنید.
-۲. در کروم آدرس `chrome://extensions` را باز کنید.
-۳. **Developer mode** را (بالا-راست) روشن کنید.
-۴. روی **Load unpacked** بزنید و پوشه پروژه را انتخاب کنید.
-۵. اکستنشن را پین کنید و پاپ‌آپ را باز کنید.
+```bash
+npm install     # نصب وابستگی‌ها
+npm run build   # تایپ‌چک + ساخت در dist/
+```
+
+سپس بارگذاری:
+
+۱. در کروم/اج آدرس `chrome://extensions` را باز کنید.
+۲. **Developer mode** را (بالا-راست) روشن کنید.
+۳. روی **Load unpacked** بزنید و پوشه‌ی **`dist/`** تولیدشده را انتخاب کنید.
+۴. اکستنشن را پین کنید و پاپ‌آپ را باز کنید.
+
+## توسعه
+
+```bash
+npm run dev        # سرور توسعه Vite با HMR
+npm run build      # بیلد production در dist/
+npm test           # تست‌های واحد (Vitest)
+npm run lint       # ESLint
+npm run format     # Prettier
+npm run typecheck  # tsc --noEmit
+npm run zip        # بسته‌بندی dist/ در session-login.zip برای فروشگاه
+```
 
 ## نحوه استفاده
 
@@ -100,12 +125,26 @@
 
 ```
 .
-├── manifest.json        # مانیفست MV3
-├── popup.html           # رابط کاربری (گلس‌مورفیسم، تم، RTL)
-├── popup.js             # منطق: پیکربندی پلتفرم، export/import، i18n، تم
-├── icons/               # آیکون‌های ۱۶/۳۲/۴۸/۱۲۸
-├── PRIVACY.md           # سیاست حریم خصوصی
-├── STORE_RELEASE.md     # چک‌لیست و نکات انتشار در Chrome Web Store
+├── manifest.config.ts       # مانیفست MV3 (typed، توسط crxjs ساخته می‌شود)
+├── vite.config.ts           # بیلد Vite + crxjs
+├── src/
+│   ├── popup/
+│   │   ├── popup.html        # مارک‌آپ و استایل UI (گلس‌مورفیسم، تم، RTL)
+│   │   └── popup.ts          # کنترلر پاپ‌آپ (DOM، تم، زبان، پیام‌رسانی)
+│   ├── background/
+│   │   └── service-worker.ts # کل منطق export/import کوکی
+│   ├── lib/
+│   │   ├── platforms.ts      # رجیستری typed پلتفرم‌ها (۷ سرویس)
+│   │   ├── cookies.ts        # get/set/clear/dedupe/format کوکی
+│   │   ├── chatgpt.ts        # پارس و chunk توکن ChatGPT (خالص)
+│   │   └── i18n.ts           # لودر زبان
+│   ├── locales/              # فایل‌های پیام en/fa/zh/ru/ar
+│   └── types.ts              # تایپ‌ها و قراردادهای پیام
+├── tests/                    # تست‌های واحد Vitest
+├── public/icons/             # آیکون‌های ۱۶/۳۲/۴۸/۱۲۸
+├── dist/                     # خروجی بیلد (همین را unpacked بارگذاری کنید)
+├── PRIVACY.md                # سیاست حریم خصوصی
+├── STORE_RELEASE.md          # چک‌لیست و نکات انتشار در Chrome Web Store
 └── README.md / README.fa.md
 ```
 

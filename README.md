@@ -47,13 +47,39 @@ and sends nothing to any third-party server.
 - 📋 Export **auto-copies** to your clipboard
 - 🔒 **100% local** — no servers, no tracking, no remote code
 
+## Tech stack
+
+TypeScript · Vite + [@crxjs/vite-plugin](https://crxjs.dev) · Manifest V3 ·
+[webextension-polyfill](https://github.com/mozilla/webextension-polyfill) (cross-browser) ·
+Vitest · ESLint + Prettier. No UI framework, no runtime dependencies in the bundle besides
+the polyfill. All cookie logic runs in a background **service worker**; the popup only
+drives the UI.
+
 ## Installation (from source)
 
-1. Download or clone this repository.
-2. Open `chrome://extensions` in Chrome (or any Chromium browser).
-3. Turn on **Developer mode** (top-right).
-4. Click **Load unpacked** and select the project folder.
-5. Pin the extension and open the popup.
+```bash
+npm install     # install dev dependencies
+npm run build   # type-check + build into dist/
+```
+
+Then load it:
+
+1. Open `chrome://extensions` in Chrome/Edge (or any Chromium browser).
+2. Turn on **Developer mode** (top-right).
+3. Click **Load unpacked** and select the generated **`dist/`** folder.
+4. Pin the extension and open the popup.
+
+## Development
+
+```bash
+npm run dev        # Vite dev server with HMR (load dist/ once, then it reloads)
+npm run build      # production build -> dist/
+npm test           # run unit tests (Vitest)
+npm run lint       # ESLint
+npm run format     # Prettier
+npm run typecheck  # tsc --noEmit
+npm run zip        # package dist/ into session-login.zip for the store
+```
 
 ## How to use
 
@@ -98,12 +124,26 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
 
 ```
 .
-├── manifest.json        # MV3 manifest
-├── popup.html           # UI (glassmorphic, theming, RTL)
-├── popup.js             # Logic: platform config, export/import, i18n, theme
-├── icons/               # 16/32/48/128 icons
-├── PRIVACY.md           # Privacy policy
-├── STORE_RELEASE.md     # Chrome Web Store checklist & notes
+├── manifest.config.ts       # MV3 manifest (typed, built by crxjs)
+├── vite.config.ts           # Vite + crxjs build
+├── src/
+│   ├── popup/
+│   │   ├── popup.html        # UI markup + styles (glassmorphic, theming, RTL)
+│   │   └── popup.ts          # popup controller (DOM, theme, language, messaging)
+│   ├── background/
+│   │   └── service-worker.ts # all cookie export/import logic
+│   ├── lib/
+│   │   ├── platforms.ts      # typed platform registry (7 services)
+│   │   ├── cookies.ts        # cookie get/set/clear/dedupe/format
+│   │   ├── chatgpt.ts        # ChatGPT token parse + chunking (pure)
+│   │   └── i18n.ts           # locale loader
+│   ├── locales/              # en/fa/zh/ru/ar JSON message files
+│   └── types.ts              # shared types & message contracts
+├── tests/                    # Vitest unit tests (pure logic)
+├── public/icons/             # 16/32/48/128 icons
+├── dist/                     # build output (load this as unpacked)
+├── PRIVACY.md                # Privacy policy
+├── STORE_RELEASE.md          # Chrome Web Store checklist & notes
 └── README.md / README.fa.md
 ```
 

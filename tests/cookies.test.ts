@@ -1,0 +1,138 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Cookies } from 'webextension-polyfill';
+import type { ExportedCookie } from '../src/types';
+
+const { setMock, getAllMock, removeMock } = vi.hoisted(() => ({
+  setMock: vi.fn(),
+  getAllMock: vi.fn(),
+  removeMock: vi.fn(),
+}));
+
+vi.mock('webextension-polyfill', () => ({
+  default: { cookies: { set: setMock, getAll: getAllMock, remove: removeMock } },
+}));
+
+import {
+  dedupeCookies,
+  formatCookies,
+  cookieUrl,
+  applyCookieArray,
+  getCookiesForDomains,
+} from '../src/lib/cookies';
+
+function cookie(partial: Partial<Cookies.Cookie>): Cookies.Cookie {
+  return {
+    name: 'n',
+    value: 'v',
+    domain: '.example.com',
+    path: '/',
+    secure: true,
+    httpOnly: false,
+    sameSite: 'lax',
+    session: false,
+    hostOnly: false,
+    storeId: '0',
+    firstPartyDomain: '',
+    ...partial,
+  } as Cookies.Cookie;
+}
+
+beforeEach(() => {
+  setMock.mockReset().mockResolvedValue(undefined);
+  getAllMock.mockReset().mockResolvedValue([]);
+  removeMock.mockReset().mockResolvedValue(undefined);
+});
+
+describe('cookieUrl', () => {
+  it('strips a leading dot and builds https url', () => {
+    expect(cookieUrl('.github.com', '/')).toBe('https://github.com/');
+    expect(cookieUrl('x.com', '/home')).toBe('https://x.com/home');
+  });
+
+  it('defaults an empty path to /', () => {
+    expect(cookieUrl('x.com', '')).toBe('https://x.com/');
+  });
+});
+
+describe('dedupeCookies', () => {
+  it('removes cookies with the same name/domain/path/store', () => {
+    const list = [cookie({ name: 'a' }), cookie({ name: 'a' }), cookie({ name: 'b' })];
+    expect(dedupeCookies(list)).toHaveLength(2);
+  });
+
+  it('keeps cookies that differ by domain', () => {
+    const list = [
+      cookie({ name: 'a', domain: '.google.com' }),
+      cookie({ name: 'a', domain: '.youtube.com' }),
+    ];
+    expect(dedupeCookies(list)).toHaveLength(2);
+  });
+});
+
+describe('formatCookies', () => {
+  it('maps browser cookies to the export shape', () => {
+    const [out] = formatCookies([cookie({ name: 'sid', value: 'abc', expirationDate: 123 })]);
+    expect(out).toMatchObject({
+      name: 'sid',
+      value: 'abc',
+      domain: '.example.com',
+      expirationDate: 123,
+    });
+  });
+});
+
+describe('getCookiesForDomains', () => {
+  it('queries every domain and de-duplicates', async () => {
+    getAllMock
+      .mockResolvedValueOnce([cookie({ name: 'a', domain: '.google.com' })])
+      .mockResolvedValueOnce([
+        cookie({ name: 'a', domain: '.google.com' }),
+        cookie({ name: 'b', domain: '.youtube.com' }),
+      ]);
+    const result = await getCookiesForDomains(['google.com', 'youtube.com']);
+    expect(getAllMock).toHaveBeenCalledTimes(2);
+    expect(result).toHaveLength(2);
+  });
+});
+
+describe('applyCookieArray', () => {
+  it('omits domain for host-only cookies and skips invalid entries', async () => {
+    const arr: ExportedCookie[] = [
+      {
+        domain: '.x.com',
+        name: 'auth',
+        value: 'tok',
+        path: '/',
+        secure: true,
+        httpOnly: true,
+        sameSite: 'no_restriction',
+        session: false,
+        hostOnly: false,
+        storeId: '0',
+        expirationDate: 999,
+      },
+      {
+        domain: 'x.com',
+        name: 'host',
+        value: 'h',
+        path: '/',
+        secure: true,
+        httpOnly: false,
+        sameSite: 'lax',
+        session: true,
+        hostOnly: true,
+        storeId: '0',
+      },
+      { name: '', domain: '', value: '' } as ExportedCookie, // invalid -> skipped
+    ];
+
+    await applyCookieArray(arr);
+
+    expect(setMock).toHaveBeenCalledTimes(2);
+    const first = setMock.mock.calls[0][0];
+    expect(first).toMatchObject({ name: 'auth', domain: '.x.com', expirationDate: 999 });
+    const second = setMock.mock.calls[1][0];
+    expect(second.domain).toBeUndefined(); // host-only
+    expect(second.expirationDate).toBeUndefined(); // session cookie
+  });
+});

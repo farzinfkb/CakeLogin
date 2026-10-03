@@ -1,0 +1,18 @@
+{
+  "dir": "ltr",
+  "title": "Session Login",
+  "copyBtn": "Copy",
+  "copied": "Copied!",
+  "placeGPT": "Paste ChatGPT Session text here",
+  "placeCookie": "Paste {s} Cookie JSON array here",
+  "loginBtn": "Apply & Login",
+  "exportBtn": "Export & Copy",
+  "exportSuccess": "Exported & Copied!",
+  "status": "Session applied successfully!",
+  "footer": "Built by Paydar Server Team",
+  "errEmpty": "Please paste the data.",
+  "errFormat": "Error processing JSON.",
+  "errIncomplete": "Incomplete data.",
+  "errCookie": "Error: ",
+  "errNoSession": "No active session found!"
+}

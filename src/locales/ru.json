@@ -1,0 +1,18 @@
+{
+  "dir": "ltr",
+  "title": "Вход в сессию",
+  "copyBtn": "Копировать",
+  "copied": "Скопировано!",
+  "placeGPT": "Вставьте текст ChatGPT",
+  "placeCookie": "Вставьте JSON cookie {s}",
+  "loginBtn": "Войти",
+  "exportBtn": "Экспорт",
+  "exportSuccess": "Скопировано!",
+  "status": "Сессия успешно применена!",
+  "footer": "Создано командой Paydar Server",
+  "errEmpty": "Вставьте данные.",
+  "errFormat": "Ошибка обработки JSON.",
+  "errIncomplete": "Неполные данные.",
+  "errCookie": "Ошибка: ",
+  "errNoSession": "Активная сессия не найдена!"
+}
