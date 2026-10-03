@@ -89,7 +89,8 @@ export function isValidCookieShape(c: unknown): c is ExportedCookie {
   if (typeof o.value !== 'string') return false;
   if (typeof o.domain !== 'string' || o.domain.length === 0) return false;
   if (o.path !== undefined && typeof o.path !== 'string') return false;
-  if (o.sameSite !== undefined && !VALID_SAME_SITE.includes(o.sameSite as SameSite)) return false;
+  // `null` (common in Cookie-Editor exports) is tolerated and treated as "unset".
+  if (o.sameSite != null && !VALID_SAME_SITE.includes(o.sameSite as SameSite)) return false;
   if (o.expirationDate !== undefined && typeof o.expirationDate !== 'number') return false;
   return true;
 }
@@ -101,8 +102,10 @@ export async function getCookiesForDomains(domains: string[]): Promise<Cookies.C
     let cookies: Cookies.Cookie[];
     try {
       cookies = await browser.cookies.getAll({ domain });
-    } catch {
-      // Firefox with First-Party Isolation requires an explicit firstPartyDomain.
+    } catch (err) {
+      // Only retry the specific Firefox First-Party Isolation failure — don't
+      // swallow unrelated errors (which would hide the real cause on Chrome).
+      if (!/firstPartyDomain/i.test((err as Error).message)) throw err;
       cookies = await browser.cookies.getAll({
         domain,
         firstPartyDomain: null,
@@ -148,8 +151,8 @@ function toSetDetails(cookie: ExportedCookie): Cookies.SetDetailsType {
     path: cookie.path || '/',
     secure: cookie.secure,
     httpOnly: cookie.httpOnly,
-    sameSite: cookie.sameSite,
   };
+  if (cookie.sameSite != null) details.sameSite = cookie.sameSite;
   if (!cookie.hostOnly && cookie.domain) details.domain = cookie.domain;
   if (!cookie.session && cookie.expirationDate) details.expirationDate = cookie.expirationDate;
   return details;
@@ -180,16 +183,15 @@ export async function applyCookieArray(cookies: ExportedCookie[]): Promise<Apply
   return { applied, failed, appliedNames };
 }
 
-/** Restore a previously captured snapshot. Returns false if anything failed. */
+/** Restore a previously captured snapshot, returning what was re-applied. */
 export async function restoreCookies(
   domains: string[],
   snapshot: ExportedCookie[],
-): Promise<boolean> {
+): Promise<ApplyCookiesResult> {
   try {
     await clearCookies(domains);
-    const { failed } = await applyCookieArray(snapshot);
-    return failed === 0;
+    return await applyCookieArray(snapshot);
   } catch {
-    return false;
+    return { applied: 0, failed: snapshot.length, appliedNames: new Set() };
   }
 }

@@ -192,14 +192,16 @@ function showConfirm(text: string): Promise<boolean> {
 }
 
 /**
- * Ensure the host permissions for this platform are granted (Firefox MV3 treats
- * host permissions as optional). Must run from a user gesture. No-op on Chrome
- * where they are granted at install, and when the permissions API is missing.
+ * Ensure the host permissions for this platform are granted. On Firefox MV3 host
+ * permissions are optional and must be requested from a user gesture — so we call
+ * `request()` directly (no prior `await`, which would void the gesture); it
+ * resolves true immediately if already granted. On Chrome, host permissions are
+ * granted at install and are not requestable, so a thrown error means "granted".
  */
 async function ensurePermissions(domains: string[]): Promise<boolean> {
+  if (!browser.permissions?.request) return true;
   const origins = domains.map((d) => `*://*.${d}/*`);
   try {
-    if (await browser.permissions.contains({ origins })) return true;
     return await browser.permissions.request({ origins });
   } catch {
     return true;
@@ -299,7 +301,10 @@ $('exportBtn').addEventListener('click', async () => {
   const t = getMessages(currentLang);
   const input = $('sessionInput') as HTMLTextAreaElement;
   hideNotice();
-  if (cfg && !(await ensurePermissions(cfg.domains))) return;
+  if (cfg && !(await ensurePermissions(cfg.domains))) {
+    showNotice(t.errPermissionDenied);
+    return;
+  }
   if (busy) return;
   setBusy(true);
   try {
@@ -339,7 +344,10 @@ $('loginBtn').addEventListener('click', async () => {
     return;
   }
 
-  if (cfg && !(await ensurePermissions(cfg.domains))) return;
+  if (cfg && !(await ensurePermissions(cfg.domains))) {
+    showNotice(t.errPermissionDenied);
+    return;
+  }
 
   // Destructive services (Google wipes every Google account) require a confirm.
   if (cfg?.confirmApply) {
@@ -355,11 +363,13 @@ $('loginBtn').addEventListener('click', async () => {
       const failed = res.failed ?? 0;
       const expired = res.expiredSkipped ?? 0;
       const mismatched = res.mismatchedSkipped ?? 0;
-      if (failed + expired + mismatched > 0) {
+      const invalid = res.invalidSkipped ?? 0;
+      if (failed + expired + mismatched + invalid > 0) {
         const msg = t.warnPartial
           .replace('{f}', String(failed))
           .replace('{e}', String(expired))
-          .replace('{m}', String(mismatched));
+          .replace('{m}', String(mismatched))
+          .replace('{i}', String(invalid));
         showStatus(msg, 'warn');
       } else {
         showStatus(t.status, 'success');

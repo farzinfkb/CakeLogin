@@ -209,6 +209,9 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
   may not always produce a working login on another device.
 - Pasting an export into the **wrong service tab** is detected and rejected
   (the export is tagged with the platform it came from).
+- **Firefox First-Party Isolation (FPI):** reading cookies falls back to a
+  non-partitioned query, but writing/removing cookies under FPI is not fully
+  supported — applying a session may fail while FPI is enabled.
 
 ## Disclaimer
 

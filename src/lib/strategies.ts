@@ -23,11 +23,17 @@ import { makeCookieEnvelope, makeTokenEnvelope, parsePayload } from './envelope'
 
 // --------------------------- EXPORT ---------------------------
 
+/** Prevent a hung fetch from holding the worker mutex forever. */
+const FETCH_TIMEOUT_MS = 15000;
+
 async function exportToken(platformId: string, cfg: PlatformConfig): Promise<ExportResponse> {
   if (!cfg.apiLink) return { ok: false, error: 'generic', message: 'No API link' };
   let res: Response;
   try {
-    res = await fetch(cfg.apiLink, { credentials: 'include' });
+    res = await fetch(cfg.apiLink, {
+      credentials: 'include',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
   } catch (err) {
     return { ok: false, error: 'http', message: (err as Error).message };
   }
@@ -140,20 +146,36 @@ async function setChatgptCookies(session: ChatgptSession): Promise<boolean> {
   return critical && !!account && !!puid;
 }
 
-/** Roll back to the snapshot and pick the right error. */
+/**
+ * Roll back to the snapshot and pick the right error. A rollback only counts as
+ * "failed" when a *critical* cookie could not be restored (an unimportant
+ * cookie that fails to re-set should not alarm the user). Without a critical
+ * list we fall back to "everything restored".
+ */
 async function rollback(cfg: PlatformConfig, snap: ExportedCookie[]): Promise<ApplyResponse> {
-  const restored = await restoreCookies(cfg.domains, snap);
-  return { ok: false, error: restored ? 'applyFailed' : 'rollbackFailed' };
+  const { failed, appliedNames } = await restoreCookies(cfg.domains, snap);
+  const critical = cfg.criticalCookies ?? [];
+  const criticalInSnap = critical.filter((n) => snap.some((c) => c.name === n));
+  const restoredOk =
+    critical.length > 0 ? criticalInSnap.every((n) => appliedNames.has(n)) : failed === 0;
+  return { ok: false, error: restoredOk ? 'applyFailed' : 'rollbackFailed' };
+}
+
+/** Does the import contain at least one of the platform's critical cookies? */
+function hasCritical(cfg: PlatformConfig, fresh: ExportedCookie[]): boolean {
+  const critical = cfg.criticalCookies ?? [];
+  if (critical.length === 0) return true; // no critical list -> can't tell, allow
+  return critical.some((n) => fresh.some((c) => c.name === n));
 }
 
 async function applyToken(cfg: PlatformConfig, session: unknown): Promise<ApplyResponse> {
   const parsed = parseChatgptSession(session);
   if (!parsed) return { ok: false, error: 'incomplete' };
 
-  // Nothing destructive happens until here is reached.
+  // Nothing destructive happens until inside the try.
   const snap = await snapshotCookies(cfg.domains);
-  await clearCookies(cfg.domains);
   try {
+    await clearCookies(cfg.domains);
     if (!(await setChatgptCookies(parsed))) throw new Error('critical set failed');
     return { ok: true };
   } catch {
@@ -172,10 +194,11 @@ async function applyCookies(
     return { ok: false, error: 'wrongPlatform', detectedPlatform: envelopePlatform };
   }
 
-  // Validate shapes BEFORE clearing anything (malformed cookies can't throw later).
+  // All of this happens BEFORE anything destructive.
   const valid = cookies.filter(isValidCookieShape);
+  const invalidSkipped = cookies.length - valid.length;
   const matching = valid.filter((c) => domainMatches(c.domain, cfg.domains));
-  const mismatchedSkipped = cookies.length - matching.length;
+  const mismatchedSkipped = valid.length - matching.length;
   if (matching.length === 0) return { ok: false, error: 'wrongPlatform' };
 
   const now = Date.now();
@@ -183,18 +206,22 @@ async function applyCookies(
   const expiredSkipped = matching.length - fresh.length;
   if (fresh.length === 0) return { ok: false, error: 'noValid' };
 
+  // If we know the critical cookies and none are present, the export is from a
+  // logged-out browser — refuse before wiping the user's current session.
+  if (!hasCritical(cfg, fresh)) return { ok: false, error: 'incomplete' };
+
   const snap = await snapshotCookies(cfg.domains);
-  await clearCookies(cfg.domains);
   try {
+    await clearCookies(cfg.domains);
     const { applied, failed, appliedNames } = await applyCookieArray(fresh);
     if (applied === 0) throw new Error('nothing applied');
 
-    // Critical cookies that were present in the import must have been set.
+    // Critical cookies present in the import must have been set.
     const present = (cfg.criticalCookies ?? []).filter((n) => fresh.some((c) => c.name === n));
     const missing = present.filter((n) => !appliedNames.has(n));
     if (missing.length > 0) throw new Error('critical cookie failed: ' + missing.join(','));
 
-    return { ok: true, applied, failed, expiredSkipped, mismatchedSkipped };
+    return { ok: true, applied, failed, expiredSkipped, mismatchedSkipped, invalidSkipped };
   } catch {
     return rollback(cfg, snap);
   }
