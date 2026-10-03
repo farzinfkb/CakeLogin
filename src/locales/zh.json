@@ -1,0 +1,18 @@
+{
+  "dir": "ltr",
+  "title": "会话登录",
+  "copyBtn": "复制",
+  "copied": "已复制！",
+  "placeGPT": "在此粘贴 ChatGPT 会话",
+  "placeCookie": "在此粘贴 {s} Cookie JSON",
+  "loginBtn": "应用并登录",
+  "exportBtn": "导出当前会话",
+  "exportSuccess": "已复制！",
+  "status": "会话应用成功！",
+  "footer": "由 Paydar Server 团队构建",
+  "errEmpty": "请粘贴数据。",
+  "errFormat": "JSON处理错误。",
+  "errIncomplete": "数据不完整。",
+  "errCookie": "错误： ",
+  "errNoSession": "未找到活动会话！"
+}

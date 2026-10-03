@@ -51,6 +51,13 @@ extension does:
 
 ## Packaging
 
-- Zip the extension **contents** (not the parent folder): `manifest.json`, `popup.html`,
-  `popup.js`, `icons/`. The old root `icon.png` is no longer referenced and can be left
-  out of the zip.
+- Build first, then zip the **contents of `dist/`** (not the parent folder):
+
+  ```bash
+  npm install
+  npm run build     # outputs the unpacked extension into dist/
+  npm run zip       # creates session-login.zip from dist/
+  ```
+
+  Upload `session-login.zip` in the Developer Dashboard. Only `dist/` is the shippable
+  extension — `src/`, `tests/`, configs and `node_modules/` are **not** part of the package.

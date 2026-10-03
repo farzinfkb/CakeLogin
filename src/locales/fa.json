@@ -1,0 +1,18 @@
+{
+  "dir": "rtl",
+  "title": "ورود با سشن",
+  "copyBtn": "کپی",
+  "copied": "کپی شد!",
+  "placeGPT": "متن سشن ChatGPT را اینجا پیست کنید",
+  "placeCookie": "آرایه JSON کوکی‌های {s} را اینجا پیست کنید",
+  "loginBtn": "ورود به اکانت",
+  "exportBtn": "استخراج سشن",
+  "exportSuccess": "کپی شد!",
+  "status": "سشن با موفقیت اعمال شد!",
+  "footer": "ساخته شده توسط تیم پایدارسرور",
+  "errEmpty": "لطفاً داده‌ها را وارد کنید.",
+  "errFormat": "خطا در پردازش JSON.",
+  "errIncomplete": "اطلاعات ناقص است.",
+  "errCookie": "خطا: ",
+  "errNoSession": "سشن فعالی یافت نشد! ابتدا لاگین کنید."
+}
