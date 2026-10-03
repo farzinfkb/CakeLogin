@@ -119,25 +119,28 @@
         select#langSelect option { background: #141a26; color: var(--text); }
 
         .platform-switcher {
-            display: flex;
-            gap: 3px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
             background: rgba(0,0,0,0.25);
             border: 1px solid var(--border);
             border-radius: 13px;
             padding: 4px;
             margin-bottom: 16px;
         }
-        .platform-switcher label { flex: 1; cursor: pointer; }
+        .platform-switcher label { cursor: pointer; }
         .platform-switcher input { display: none; }
         .platform-switcher span {
             display: block;
             text-align: center;
             padding: 8px 2px;
             border-radius: 9px;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 600;
             color: var(--text-dim);
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
             transition: all .25s cubic-bezier(.4,0,.2,1);
         }
         .platform-switcher label:hover span { color: var(--text); }
@@ -383,6 +386,18 @@
             <label>
                 <input type="radio" name="platform" value="github">
                 <span>GitHub</span>
+            </label>
+            <label>
+                <input type="radio" name="platform" value="google">
+                <span>Google</span>
+            </label>
+            <label>
+                <input type="radio" name="platform" value="gemini">
+                <span>Gemini</span>
+            </label>
+            <label>
+                <input type="radio" name="platform" value="youtube">
+                <span>YouTube</span>
             </label>
         </div>
 
