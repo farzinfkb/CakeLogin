@@ -52,7 +52,21 @@ function updateUIForPlatform(): void {
     apiLinkBox.style.display = 'none';
   }
 
-  ($('sessionInput') as HTMLTextAreaElement).placeholder = placeholderFor(platform, t);
+  const input = $('sessionInput') as HTMLTextAreaElement;
+  input.placeholder = placeholderFor(platform, t);
+  updateTextareaDir();
+}
+
+/**
+ * Keep the placeholder readable in RTL languages while always keeping the
+ * actual pasted content (JSON / tokens) left-to-right. The textarea follows
+ * the UI direction only while it is empty; once it has content it is LTR.
+ */
+function updateTextareaDir(): void {
+  const input = $('sessionInput') as HTMLTextAreaElement;
+  const rtlEmpty = getMessages(currentLang).dir === 'rtl' && input.value.length === 0;
+  input.style.direction = rtlEmpty ? 'rtl' : 'ltr';
+  input.style.textAlign = rtlEmpty ? 'right' : 'left';
 }
 
 function applyLanguage(lang: Lang): void {
@@ -113,6 +127,8 @@ document.querySelectorAll<HTMLInputElement>('input[name="platform"]').forEach((r
   radio.addEventListener('change', updateUIForPlatform);
 });
 
+$('sessionInput').addEventListener('input', updateTextareaDir);
+
 $('copyLinkBtn').addEventListener('click', () => {
   const link = $('apiLink').textContent ?? '';
   navigator.clipboard.writeText(link).then(() => {
@@ -132,6 +148,7 @@ $('exportBtn').addEventListener('click', async () => {
   const res = (await send({ type: 'EXPORT', platform })) as ExportResponse;
   if (res.ok) {
     input.value = res.data;
+    updateTextareaDir();
     try {
       await navigator.clipboard.writeText(res.data);
     } catch {
@@ -161,6 +178,7 @@ $('loginBtn').addEventListener('click', async () => {
     showStatus(t.status);
     setTimeout(() => {
       input.value = '';
+      updateTextareaDir();
     }, 2000);
   } else if (res.error === 'format') {
     alert(t.errFormat);
