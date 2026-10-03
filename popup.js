@@ -44,6 +44,22 @@ const i18n = {
 };
 
 let currentLang = "en";
+let currentTheme = "light";
+
+// آیکون‌های SVG برای دکمه تم
+const THEME_ICONS = {
+    // در حالت روشن، آیکون ماه نمایش داده می‌شود (کلیک = رفتن به تاریک)
+    light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    // در حالت تاریک، آیکون خورشید نمایش داده می‌شود (کلیک = رفتن به روشن)
+    dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>'
+};
+
+function applyTheme(theme) {
+    currentTheme = (theme === "dark") ? "dark" : "light";
+    document.documentElement.dataset.theme = currentTheme;
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.innerHTML = THEME_ICONS[currentTheme];
+}
 
 function getPlatform() {
     return document.querySelector('input[name="platform"]:checked').value;
@@ -97,12 +113,20 @@ function applyLanguage(lang) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    chrome.storage.local.get(['prefLang'], function(result) {
+    chrome.storage.local.get(['prefLang', 'prefTheme'], function(result) {
+        applyTheme(result.prefTheme || "light");
+
         const lang = result.prefLang || "en";
         const select = document.getElementById('langSelect');
         if(select) select.value = lang;
         applyLanguage(lang);
     });
+});
+
+document.getElementById('themeToggle')?.addEventListener('click', () => {
+    const next = currentTheme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    chrome.storage.local.set({ prefTheme: next });
 });
 
 document.getElementById('langSelect')?.addEventListener('change', (e) => {
