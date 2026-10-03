@@ -3,6 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <style>
+      /* Vazirmatn — bundled locally (no remote fonts), used for Persian/Arabic. */
+      @font-face {
+        font-family: 'Vazirmatn';
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Vazirmatn';
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+        src: url('/fonts/Vazirmatn-Medium.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Vazirmatn';
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        src: url('/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Vazirmatn';
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+      }
+
       :root {
         --accent: #10a37f;
         --accent-2: #0ea5a0;
@@ -49,6 +79,17 @@
         -webkit-font-smoothing: antialiased;
         overflow: hidden;
         transition: color 0.3s ease;
+      }
+
+      /* Persian / Arabic: prefer the bundled Vazirmatn for nicer typography. */
+      html[dir='rtl'] body {
+        font-family:
+          'Vazirmatn',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Tahoma,
+          sans-serif;
       }
 
       /* نور محیطی که با رنگ اکسنت هر سرویس عوض می‌شود */
@@ -482,9 +523,9 @@
         height: 32px;
         padding: 0;
         border-radius: 9px;
-        border: 1px solid var(--border);
+        border: 1px solid var(--border-strong);
         background-color: var(--surface-2);
-        color: var(--text-dim);
+        color: var(--accent);
         cursor: pointer;
         transition:
           border-color 0.2s,
@@ -493,15 +534,15 @@
           background 0.2s;
       }
       .icon-btn:hover {
-        border-color: var(--border-strong);
-        color: var(--text);
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
       }
       .icon-btn:active {
         transform: scale(0.92);
       }
       .icon-btn svg {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
       }
     </style>
   </head>
