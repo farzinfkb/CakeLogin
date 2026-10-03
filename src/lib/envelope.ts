@@ -1,5 +1,6 @@
 import { ENVELOPE_VERSION } from '../types';
 import type { CookieEnvelope, TokenEnvelope, ExportedCookie } from '../types';
+export { ENVELOPE_VERSION };
 
 export function makeCookieEnvelope(platform: string, cookies: ExportedCookie[]): CookieEnvelope {
   return { v: ENVELOPE_VERSION, platform, createdAt: new Date().toISOString(), cookies };
@@ -12,6 +13,7 @@ export function makeTokenEnvelope(platform: string, session: unknown): TokenEnve
 export type ParsedPayload =
   | { kind: 'cookies'; platform?: string; cookies: ExportedCookie[] }
   | { kind: 'token'; platform?: string; session: unknown }
+  | { kind: 'tooNew' }
   | { kind: 'invalid' };
 
 function isRecord(x: unknown): x is Record<string, unknown> {
@@ -35,6 +37,7 @@ export function parsePayload(raw: string): ParsedPayload {
 
   // Versioned envelope
   if (isRecord(data) && typeof data.v === 'number') {
+    if (data.v > ENVELOPE_VERSION) return { kind: 'tooNew' };
     const platform = typeof data.platform === 'string' ? data.platform : undefined;
     if (Array.isArray(data.cookies)) {
       return { kind: 'cookies', platform, cookies: data.cookies as ExportedCookie[] };

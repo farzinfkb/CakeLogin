@@ -11,6 +11,11 @@ export interface PlatformConfig {
   apiLink?: string;
   /** Require an explicit confirmation before wiping/applying (destructive). */
   confirmApply?: boolean;
+  /**
+   * Names of cookies that must be set for a real login. If any of these is
+   * present in the import but fails to apply, the apply is rolled back.
+   */
+  criticalCookies?: string[];
   accent: string;
   accent2: string;
 }
@@ -39,8 +44,12 @@ export interface Messages {
   errNoValid: string;
   errApplyFailed: string;
   errHttp: string;
-  /** Uses the `{n}` token for the number of skipped cookies. */
+  /** Uses `{f}` failed, `{e}` expired, `{m}` mismatched tokens. */
   warnPartial: string;
+  errRollbackFailed: string;
+  errVersionTooNew: string;
+  /** Uses the `{s}` token for the detected service label. */
+  errWrongPlatformFor: string;
   /** Uses the `{s}` token for the service label. */
   confirmWipe: string;
   confirmYes: string;
@@ -94,7 +103,14 @@ export type WorkerRequest = ExportRequest | ApplyRequest;
 
 export type ExportError = 'noSession' | 'http' | 'generic';
 export type ApplyError =
-  'format' | 'incomplete' | 'wrongPlatform' | 'noValid' | 'applyFailed' | 'generic';
+  | 'format'
+  | 'incomplete'
+  | 'wrongPlatform'
+  | 'noValid'
+  | 'applyFailed'
+  | 'rollbackFailed'
+  | 'versionTooNew'
+  | 'generic';
 
 export type ExportResponse =
   { ok: true; data: string } | { ok: false; error: ExportError; message?: string };

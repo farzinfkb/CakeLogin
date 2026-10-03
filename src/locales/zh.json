@@ -19,7 +19,10 @@
   "errNoValid": "没有可应用的有效（未过期）Cookie。",
   "errApplyFailed": "无法应用会话；已恢复您之前的会话。",
   "errHttp": "无法读取会话。请确认已登录后重试。",
-  "warnPartial": "已应用，但跳过了 {n} 个 Cookie。",
+  "warnPartial": "已应用。已跳过 — 失败：{f}，过期：{e}，其他：{m}。",
+  "errRollbackFailed": "应用失败，且无法完全恢复先前的会话。请手动登录。",
+  "errVersionTooNew": "此导出由更新的版本创建。请更新扩展程序。",
+  "errWrongPlatformFor": "此会话属于 {s}，而非所选服务。",
   "confirmWipe": "这将注销此浏览器中所有当前的 {s} 账户。是否继续？",
   "confirmYes": "继续",
   "confirmNo": "取消"

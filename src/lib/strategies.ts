@@ -9,6 +9,7 @@ import {
   setCookie,
   domainMatches,
   isExpired,
+  isValidCookieShape,
 } from './cookies';
 import {
   parseChatgptSession,
@@ -32,14 +33,16 @@ async function exportToken(platformId: string, cfg: PlatformConfig): Promise<Exp
   }
   if (!res.ok) return { ok: false, error: 'http', message: `HTTP ${res.status}` };
 
-  let data: { sessionToken?: unknown };
+  let data: unknown;
   try {
     data = await res.json();
   } catch {
     // Cloudflare / login wall returns HTML, not JSON.
     return { ok: false, error: 'http', message: 'Unexpected response (not JSON)' };
   }
-  if (!data || !data.sessionToken) return { ok: false, error: 'noSession' };
+  // Export only what import can actually use (sessionToken + account + user ids),
+  // so an export never produces a payload that fails as "incomplete" on import.
+  if (!parseChatgptSession(data)) return { ok: false, error: 'noSession' };
   return { ok: true, data: JSON.stringify(makeTokenEnvelope(platformId, data), null, 2) };
 }
 
@@ -137,18 +140,25 @@ async function setChatgptCookies(session: ChatgptSession): Promise<boolean> {
   return critical && !!account && !!puid;
 }
 
+/** Roll back to the snapshot and pick the right error. */
+async function rollback(cfg: PlatformConfig, snap: ExportedCookie[]): Promise<ApplyResponse> {
+  const restored = await restoreCookies(cfg.domains, snap);
+  return { ok: false, error: restored ? 'applyFailed' : 'rollbackFailed' };
+}
+
 async function applyToken(cfg: PlatformConfig, session: unknown): Promise<ApplyResponse> {
   const parsed = parseChatgptSession(session);
   if (!parsed) return { ok: false, error: 'incomplete' };
 
+  // Nothing destructive happens until here is reached.
   const snap = await snapshotCookies(cfg.domains);
   await clearCookies(cfg.domains);
-  const ok = await setChatgptCookies(parsed);
-  if (!ok) {
-    await restoreCookies(cfg.domains, snap);
-    return { ok: false, error: 'applyFailed' };
+  try {
+    if (!(await setChatgptCookies(parsed))) throw new Error('critical set failed');
+    return { ok: true };
+  } catch {
+    return rollback(cfg, snap);
   }
-  return { ok: true };
 }
 
 async function applyCookies(
@@ -162,7 +172,9 @@ async function applyCookies(
     return { ok: false, error: 'wrongPlatform', detectedPlatform: envelopePlatform };
   }
 
-  const matching = cookies.filter((c) => domainMatches(c.domain, cfg.domains));
+  // Validate shapes BEFORE clearing anything (malformed cookies can't throw later).
+  const valid = cookies.filter(isValidCookieShape);
+  const matching = valid.filter((c) => domainMatches(c.domain, cfg.domains));
   const mismatchedSkipped = cookies.length - matching.length;
   if (matching.length === 0) return { ok: false, error: 'wrongPlatform' };
 
@@ -173,13 +185,19 @@ async function applyCookies(
 
   const snap = await snapshotCookies(cfg.domains);
   await clearCookies(cfg.domains);
-  const { applied, failed } = await applyCookieArray(fresh);
+  try {
+    const { applied, failed, appliedNames } = await applyCookieArray(fresh);
+    if (applied === 0) throw new Error('nothing applied');
 
-  if (applied === 0) {
-    await restoreCookies(cfg.domains, snap);
-    return { ok: false, error: 'applyFailed' };
+    // Critical cookies that were present in the import must have been set.
+    const present = (cfg.criticalCookies ?? []).filter((n) => fresh.some((c) => c.name === n));
+    const missing = present.filter((n) => !appliedNames.has(n));
+    if (missing.length > 0) throw new Error('critical cookie failed: ' + missing.join(','));
+
+    return { ok: true, applied, failed, expiredSkipped, mismatchedSkipped };
+  } catch {
+    return rollback(cfg, snap);
   }
-  return { ok: true, applied, failed, expiredSkipped, mismatchedSkipped };
 }
 
 export async function applySession(
@@ -189,6 +207,7 @@ export async function applySession(
 ): Promise<ApplyResponse> {
   const parsed = parsePayload(payload);
   if (parsed.kind === 'invalid') return { ok: false, error: 'format' };
+  if (parsed.kind === 'tooNew') return { ok: false, error: 'versionTooNew' };
 
   try {
     if (cfg.type === 'token') {

@@ -1,6 +1,6 @@
 # Chrome Web Store — Release Checklist & Notes
 
-_Current version: 2.1.0 — supports ChatGPT, Canva, Claude, GitHub, Google
+_Current version: 2.2.0 — supports ChatGPT, Canva, Claude, GitHub, Google
 (incl. Gemini & YouTube), Twitter/X and Grok._
 
 ## ✅ Fixed in code
@@ -53,15 +53,38 @@ extension does:
    account/credential sharing. Even if Google approves the extension, distributing it
    could violate those ToS. This is a legal consideration for you, not a Google rule.
 
-## Packaging
+## Packaging (Chrome Web Store)
 
-- Build first, then zip the **contents of `dist/`** (not the parent folder):
+```bash
+npm install
+npm run build     # outputs the unpacked extension into dist/
+npm run zip       # creates session-login-<version>.zip from dist/
+```
 
-  ```bash
-  npm install
-  npm run build     # outputs the unpacked extension into dist/
-  npm run zip       # creates session-login.zip from dist/
-  ```
+Upload `session-login-<version>.zip` in the Developer Dashboard. Only `dist/` is the
+shippable extension — `src/`, `tests/`, configs and `node_modules/` are **not** part of
+the package. (CI also produces this zip on every push and on each `v*` tag.)
 
-  Upload `session-login.zip` in the Developer Dashboard. Only `dist/` is the shippable
-  extension — `src/`, `tests/`, configs and `node_modules/` are **not** part of the package.
+## Packaging (Firefox / AMO)
+
+```bash
+npm run build:firefox   # outputs dist-firefox/ with a Firefox MV3 manifest
+npm run lint:ext        # web-ext lint (must be clean)
+npm run zip:firefox     # creates session-login-firefox-<version>.zip
+```
+
+AMO notes:
+
+- **Source code upload.** AMO requires reviewable source for minified/bundled code.
+  Submit the repository (or a source archive) together with exact build steps:
+  `npm ci && npm run build:firefox`. This README/CHANGELOG and `package.json` scripts
+  document that.
+- **Data collection.** The Firefox manifest declares
+  `browser_specific_settings.gecko.data_collection_permissions: { required: ["none"] }`
+  — the extension collects/transmits no user data. Keep the AMO data-collection answers
+  consistent with this.
+- **Host permissions are optional on Firefox** and are requested at runtime the first
+  time you Export/Apply for a service; approve the prompt for cookies to work.
+- **Version bumps.** Neither store accepts a re-used version. Bump `package.json`
+  (the manifest version is derived from it) before each submission; the release workflow
+  enforces that the git tag matches.
