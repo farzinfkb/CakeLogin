@@ -10,7 +10,7 @@
 - **Manifest metadata.** Added `author`, `homepage_url`, and a clearer, accurate
   `description`.
 - **Minimal permissions.** Only `cookies` + `storage`, with host permissions scoped
-  to the four supported sites.
+  to the supported sites.
 
 ## 📋 You must provide in the Store listing
 
@@ -19,7 +19,7 @@
    Dashboard → Privacy tab. **Required**, because the extension handles authentication
    data.
 2. **Permission justifications** (Privacy tab). Suggested text:
-   - `cookies`: "Read and set the user's own session cookies for the four supported
+   - `cookies`: "Read and set the user's own session cookies for the supported
      sites so the user can export a session and re-apply it to sign in."
    - `storage`: "Store the user's language and theme preference locally."
    - Host permissions: "Required by the cookies API to read/write cookies for the
