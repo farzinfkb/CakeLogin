@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Session Login",
-  "version": "1.9",
-  "description": "Export, import and apply session cookies to quickly sign in to ChatGPT, Canva, Claude, GitHub, Google, Gemini and YouTube.",
+  "version": "2.0",
+  "description": "Export, import and apply session cookies to quickly sign in to ChatGPT, Canva, Claude, GitHub, Google, Twitter and Grok.",
   "author": "Paydar Server Team",
   "homepage_url": "https://t.me/PaydarServers",
   "action": {
@@ -30,7 +30,10 @@
     "*://*.claude.ai/*",
     "*://*.github.com/*",
     "*://*.google.com/*",
-    "*://*.youtube.com/*"
+    "*://*.youtube.com/*",
+    "*://*.x.com/*",
+    "*://*.twitter.com/*",
+    "*://*.grok.com/*"
   ],
   "incognito": "split"
 }

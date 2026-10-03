@@ -36,9 +36,9 @@
 | **Canva** | کوکی | آرایه کامل کوکی |
 | **Claude** | کوکی | آرایه کامل کوکی |
 | **GitHub** | کوکی | آرایه کامل کوکی |
-| **Google** | کوکی | کوکی‌های حساب `google.com` |
-| **Gemini** | کوکی | از سشن حساب گوگل استفاده می‌کند (`google.com`) |
-| **YouTube** | کوکی | `youtube.com` + SSO گوگل (`google.com`) |
+| **Google** | کوکی | یک تب، پوشش یکجای حساب گوگل، **Gemini** و **YouTube** (`google.com` + `youtube.com`) |
+| **Twitter / X** | کوکی | `x.com` + `twitter.com` |
+| **Grok** | کوکی | `grok.com` |
 
 ## قابلیت‌ها
 
@@ -63,7 +63,7 @@
 
 ۱. سایتی که داخلش لاگین هستید را باز کنید (مثلاً ChatGPT).
 ۲. روی آیکون **Session Login** کلیک کنید.
-۳. تب سرویس مربوطه را انتخاب کنید (ChatGPT, Canva, Claude, GitHub, Google, Gemini, YouTube).
+۳. تب سرویس مربوطه را انتخاب کنید (ChatGPT, Canva, Claude, GitHub, Google, Twitter, Grok).
 ۴. روی **Export & Copy** بزنید.
    - متن/کوکی‌های سشن در کادر ظاهر و در کلیپ‌بورد کپی می‌شوند.
    - *(فقط ChatGPT: یک لینک کمکی API نمایش داده می‌شود — دکمه Export خودش آن را واکشی می‌کند.)*

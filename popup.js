@@ -40,28 +40,28 @@ const PLATFORMS = {
     google: {
         type: "cookie",
         label: "Google",
-        domains: ["google.com"],
+        // یک تب واحد: کوکی‌های google.com (شامل حساب گوگل و Gemini) + youtube.com
+        // را یکجا استخراج/اعمال می‌کند و همهٔ سرویس‌های گوگل را پوشش می‌دهد
+        domains: ["google.com", "youtube.com"],
         url: "https://www.google.com",
         tabMatch: "*://*.google.com/*",
         accent: "#4285f4", accent2: "#1a73e8"
     },
-    gemini: {
+    twitter: {
         type: "cookie",
-        label: "Gemini",
-        // Gemini (gemini.google.com) از همان کوکی‌های حساب google.com استفاده می‌کند
-        domains: ["google.com"],
-        url: "https://gemini.google.com",
-        tabMatch: "*://gemini.google.com/*",
-        accent: "#4e7cf0", accent2: "#9168d6"
+        label: "Twitter",
+        domains: ["x.com", "twitter.com"],
+        url: "https://x.com",
+        tabMatch: "*://*.x.com/*",
+        accent: "#1d9bf0", accent2: "#1a8cd8"
     },
-    youtube: {
+    grok: {
         type: "cookie",
-        label: "YouTube",
-        // یوتیوب هم کوکی‌های youtube.com و هم SSO گوگل را لازم دارد
-        domains: ["youtube.com", "google.com"],
-        url: "https://www.youtube.com",
-        tabMatch: "*://*.youtube.com/*",
-        accent: "#ff4e45", accent2: "#e62117"
+        label: "Grok",
+        domains: ["grok.com"],
+        url: "https://grok.com",
+        tabMatch: "*://*.grok.com/*",
+        accent: "#536471", accent2: "#2f3336"
     }
 };
 
