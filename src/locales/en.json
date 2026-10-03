@@ -14,5 +14,13 @@
   "errFormat": "Error processing JSON.",
   "errIncomplete": "Incomplete data.",
   "errCookie": "Error: ",
-  "errNoSession": "No active session found!"
+  "errNoSession": "No active session found!",
+  "errWrongPlatform": "This session doesn't match the selected service.",
+  "errNoValid": "No valid (non-expired) cookies to apply.",
+  "errApplyFailed": "Could not apply the session; your previous session was restored.",
+  "errHttp": "Couldn't read the session. Make sure you're logged in and try again.",
+  "warnPartial": "Applied, but {n} cookie(s) were skipped.",
+  "confirmWipe": "This signs out all current {s} accounts in this browser. Continue?",
+  "confirmYes": "Continue",
+  "confirmNo": "Cancel"
 }

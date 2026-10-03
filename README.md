@@ -147,6 +147,17 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
 └── README.md / README.fa.md
 ```
 
+## Limitations
+
+- **Partitioned cookies (CHIPS)** and HttpOnly cookies set with special
+  partition keys may not be returned by the standard cookie APIs, so an export
+  can be incomplete for sites that use them.
+- **Device-bound sessions** (e.g. Google's DBSC and similar hardware/device
+  binding) tie a session to the original device, so transferring cookies alone
+  may not always produce a working login on another device.
+- Pasting an export into the **wrong service tab** is detected and rejected
+  (the export is tagged with the platform it came from).
+
 ## Disclaimer
 
 This tool is intended for managing **your own** sessions across **your own** browsers and

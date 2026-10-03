@@ -5,12 +5,12 @@ export interface PlatformConfig {
   label: string;
   /** Cookie domains this platform owns (first is primary). */
   domains: string[];
-  /** URL to open/reload after a successful apply. */
+  /** URL to open after a successful apply when no tab is open. */
   url: string;
-  /** Tab match pattern used to find an already-open tab. */
-  tabMatch: string;
   /** Helper API link shown in the popup (token platforms only). */
   apiLink?: string;
+  /** Require an explicit confirmation before wiping/applying (destructive). */
+  confirmApply?: boolean;
   accent: string;
   accent2: string;
 }
@@ -35,6 +35,16 @@ export interface Messages {
   errIncomplete: string;
   errCookie: string;
   errNoSession: string;
+  errWrongPlatform: string;
+  errNoValid: string;
+  errApplyFailed: string;
+  errHttp: string;
+  /** Uses the `{n}` token for the number of skipped cookies. */
+  warnPartial: string;
+  /** Uses the `{s}` token for the service label. */
+  confirmWipe: string;
+  confirmYes: string;
+  confirmNo: string;
 }
 
 export type Theme = 'light' | 'dark';
@@ -56,16 +66,46 @@ export interface ExportedCookie {
   value: string;
 }
 
+// ---- versioned export envelope ----
+
+export const ENVELOPE_VERSION = 1;
+
+export interface CookieEnvelope {
+  v: number;
+  platform: string;
+  createdAt: string;
+  cookies: ExportedCookie[];
+}
+
+export interface TokenEnvelope {
+  v: number;
+  platform: string;
+  createdAt: string;
+  session: unknown;
+}
+
+export type Envelope = CookieEnvelope | TokenEnvelope;
+
 // ---- messaging between popup and background service worker ----
 
 export type ExportRequest = { type: 'EXPORT'; platform: string };
 export type ApplyRequest = { type: 'APPLY'; platform: string; payload: string };
 export type WorkerRequest = ExportRequest | ApplyRequest;
 
-export type ExportError = 'noSession' | 'generic';
-export type ApplyError = 'format' | 'incomplete' | 'generic';
+export type ExportError = 'noSession' | 'http' | 'generic';
+export type ApplyError =
+  'format' | 'incomplete' | 'wrongPlatform' | 'noValid' | 'applyFailed' | 'generic';
 
 export type ExportResponse =
   { ok: true; data: string } | { ok: false; error: ExportError; message?: string };
 
-export type ApplyResponse = { ok: true } | { ok: false; error: ApplyError; message?: string };
+export interface ApplyStats {
+  applied: number;
+  failed: number;
+  expiredSkipped: number;
+  mismatchedSkipped: number;
+}
+
+export type ApplyResponse =
+  | ({ ok: true } & Partial<ApplyStats>)
+  | { ok: false; error: ApplyError; message?: string; detectedPlatform?: string };

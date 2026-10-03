@@ -18,6 +18,9 @@ import {
   cookieUrl,
   applyCookieArray,
   getCookiesForDomains,
+  domainMatches,
+  isExpired,
+  normalizeCookie,
 } from '../src/lib/cookies';
 
 function cookie(partial: Partial<Cookies.Cookie>): Cookies.Cookie {
@@ -134,5 +137,69 @@ describe('applyCookieArray', () => {
     const second = setMock.mock.calls[1][0];
     expect(second.domain).toBeUndefined(); // host-only
     expect(second.expirationDate).toBeUndefined(); // session cookie
+  });
+
+  it('counts applied vs failed from set() results', async () => {
+    const good = {
+      domain: '.x.com',
+      name: 'a',
+      value: 'v',
+      path: '/',
+      secure: true,
+      httpOnly: false,
+      sameSite: 'lax',
+      session: false,
+      hostOnly: false,
+      storeId: '0',
+    } as ExportedCookie;
+    setMock.mockResolvedValueOnce({ name: 'a' }).mockResolvedValueOnce(null);
+    const res = await applyCookieArray([good, { ...good, name: 'b' }]);
+    expect(res).toEqual({ applied: 1, failed: 1 });
+  });
+});
+
+describe('domainMatches', () => {
+  it('matches base domain and subdomains, strips leading dot', () => {
+    expect(domainMatches('.google.com', ['google.com', 'youtube.com'])).toBe(true);
+    expect(domainMatches('accounts.google.com', ['google.com'])).toBe(true);
+    expect(domainMatches('www.youtube.com', ['google.com', 'youtube.com'])).toBe(true);
+  });
+
+  it('rejects cookies from a different service', () => {
+    expect(domainMatches('.google.com', ['github.com'])).toBe(false);
+    expect(domainMatches('evilgoogle.com', ['google.com'])).toBe(false);
+    expect(domainMatches('', ['google.com'])).toBe(false);
+  });
+});
+
+describe('isExpired', () => {
+  const now = 1_700_000_000_000; // fixed "now" in ms
+  it('is true for past expirationDate', () => {
+    expect(isExpired({ expirationDate: 1 } as ExportedCookie, now)).toBe(true);
+  });
+  it('is false for future or missing expirationDate', () => {
+    expect(isExpired({ expirationDate: now / 1000 + 1000 } as ExportedCookie, now)).toBe(false);
+    expect(isExpired({} as ExportedCookie, now)).toBe(false);
+  });
+});
+
+describe('normalizeCookie', () => {
+  it('forces Secure for SameSite=None', () => {
+    const out = normalizeCookie({
+      name: 'x',
+      sameSite: 'no_restriction',
+      secure: false,
+    } as ExportedCookie);
+    expect(out.secure).toBe(true);
+  });
+
+  it('fixes __Host- cookies (secure, path /, host-only)', () => {
+    const out = normalizeCookie({
+      name: '__Host-session',
+      path: '/app',
+      secure: false,
+      hostOnly: false,
+    } as ExportedCookie);
+    expect(out).toMatchObject({ secure: true, path: '/', hostOnly: true });
   });
 });

@@ -1,5 +1,8 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 import pkg from './package.json';
+import { allDomains } from './src/lib/platforms';
+
+const hostPermissions = allDomains().map((d) => `*://*.${d}/*`);
 
 export default defineManifest({
   manifest_version: 3,
@@ -28,16 +31,6 @@ export default defineManifest({
     128: 'icons/icon-128.png',
   },
   permissions: ['cookies', 'storage'],
-  host_permissions: [
-    '*://*.chatgpt.com/*',
-    '*://*.canva.com/*',
-    '*://*.claude.ai/*',
-    '*://*.github.com/*',
-    '*://*.google.com/*',
-    '*://*.youtube.com/*',
-    '*://*.x.com/*',
-    '*://*.twitter.com/*',
-    '*://*.grok.com/*',
-  ],
+  host_permissions: hostPermissions,
   incognito: 'split',
 });

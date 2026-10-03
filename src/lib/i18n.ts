@@ -7,6 +7,8 @@ import ar from '../locales/ar.json';
 
 export const DEFAULT_LANG: Lang = 'en';
 
+// JSON widens `dir` to string, so an exact `satisfies Messages` can't apply;
+// locale key-parity (and non-empty values) is enforced by tests/locales.test.ts.
 export const LOCALES: Record<Lang, Messages> = {
   en: en as Messages,
   fa: fa as Messages,
@@ -24,7 +26,7 @@ export const LANG_OPTIONS: { value: Lang; label: string }[] = [
 ];
 
 export function isLang(value: string): value is Lang {
-  return value in LOCALES;
+  return Object.hasOwn(LOCALES, value);
 }
 
 export function getMessages(lang: Lang): Messages {

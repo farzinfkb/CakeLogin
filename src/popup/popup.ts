@@ -1,10 +1,12 @@
 import browser from 'webextension-polyfill';
-import { PLATFORMS } from '../lib/platforms';
-import { getMessages, isLang, DEFAULT_LANG } from '../lib/i18n';
+import { PLATFORMS, PLATFORM_ORDER, getPlatform } from '../lib/platforms';
+import { getMessages, isLang, DEFAULT_LANG, LANG_OPTIONS } from '../lib/i18n';
 import type { Lang, Theme, Messages, WorkerRequest, ExportResponse, ApplyResponse } from '../types';
 
 let currentLang: Lang = DEFAULT_LANG;
 let currentTheme: Theme = 'light';
+let busy = false;
+let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
 const THEME_ICONS: Record<Theme, string> = {
   light:
@@ -20,8 +22,41 @@ function $(id: string): HTMLElement {
 
 function selectedPlatformId(): string {
   const checked = document.querySelector<HTMLInputElement>('input[name="platform"]:checked');
-  return checked?.value ?? 'chatgpt';
+  return checked?.value ?? PLATFORM_ORDER[0];
 }
+
+// ---- build dynamic UI from the single source of truth ----
+
+function buildSwitcher(): void {
+  const host = $('platformSwitcher');
+  host.innerHTML = '';
+  PLATFORM_ORDER.forEach((id, index) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'platform';
+    input.value = id;
+    if (index === 0) input.checked = true;
+    const span = document.createElement('span');
+    span.textContent = PLATFORMS[id].label;
+    label.append(input, span);
+    input.addEventListener('change', updateUIForPlatform);
+    host.append(label);
+  });
+}
+
+function buildLangSelect(): void {
+  const select = $('langSelect') as HTMLSelectElement;
+  select.innerHTML = '';
+  for (const { value, label } of LANG_OPTIONS) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label;
+    select.append(opt);
+  }
+}
+
+// ---- theming / language ----
 
 function applyTheme(theme: Theme): void {
   currentTheme = theme === 'dark' ? 'dark' : 'light';
@@ -52,21 +87,8 @@ function updateUIForPlatform(): void {
     apiLinkBox.style.display = 'none';
   }
 
-  const input = $('sessionInput') as HTMLTextAreaElement;
-  input.placeholder = placeholderFor(platform, t);
+  ($('sessionInput') as HTMLTextAreaElement).placeholder = placeholderFor(platform, t);
   updateTextareaDir();
-}
-
-/**
- * Keep the placeholder readable in RTL languages while always keeping the
- * actual pasted content (JSON / tokens) left-to-right. The textarea follows
- * the UI direction only while it is empty; once it has content it is LTR.
- */
-function updateTextareaDir(): void {
-  const input = $('sessionInput') as HTMLTextAreaElement;
-  const rtlEmpty = getMessages(currentLang).dir === 'rtl' && input.value.length === 0;
-  input.style.direction = rtlEmpty ? 'rtl' : 'ltr';
-  input.style.textAlign = rtlEmpty ? 'right' : 'left';
 }
 
 function applyLanguage(lang: Lang): void {
@@ -83,48 +105,129 @@ function applyLanguage(lang: Lang): void {
   updateUIForPlatform();
 }
 
-function showStatus(text: string, color = '#059669'): void {
+/**
+ * Keep the placeholder readable in RTL languages while always keeping the
+ * actual pasted content (JSON / tokens) left-to-right.
+ */
+function updateTextareaDir(): void {
+  const input = $('sessionInput') as HTMLTextAreaElement;
+  const rtlEmpty = getMessages(currentLang).dir === 'rtl' && input.value.length === 0;
+  input.style.direction = rtlEmpty ? 'rtl' : 'ltr';
+  input.style.textAlign = rtlEmpty ? 'right' : 'left';
+}
+
+// ---- status + in-app notice / confirm (no native alert/confirm) ----
+
+function showStatus(text: string, kind: 'success' | 'info' | 'warn' = 'success'): void {
   const el = $('status');
-  el.style.color = color;
+  el.className = `status--${kind}`;
   el.style.display = 'block';
   el.textContent = text;
-  setTimeout(() => {
+  if (statusTimer) clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
     el.style.display = 'none';
-  }, 2500);
+  }, 3000);
+}
+
+function hideNotice(): void {
+  const notice = $('notice');
+  notice.style.display = 'none';
+  notice.classList.remove('has-actions');
+}
+
+function showNotice(text: string, kind: 'error' | 'warn' = 'error'): void {
+  const notice = $('notice');
+  notice.className = `notice notice--${kind}`;
+  $('noticeText').textContent = text;
+  notice.style.display = 'block';
+}
+
+function showConfirm(text: string): Promise<boolean> {
+  const t = getMessages(currentLang);
+  const notice = $('notice');
+  $('noticeText').textContent = text;
+  $('noticeYes').textContent = t.confirmYes;
+  $('noticeNo').textContent = t.confirmNo;
+  notice.className = 'notice notice--confirm has-actions';
+  notice.style.display = 'block';
+
+  return new Promise((resolve) => {
+    const done = (value: boolean) => {
+      $('noticeYes').removeEventListener('click', onYes);
+      $('noticeNo').removeEventListener('click', onNo);
+      hideNotice();
+      resolve(value);
+    };
+    const onYes = () => done(true);
+    const onNo = () => done(false);
+    $('noticeYes').addEventListener('click', onYes);
+    $('noticeNo').addEventListener('click', onNo);
+  });
+}
+
+function setBusy(value: boolean): void {
+  busy = value;
+  ($('exportBtn') as HTMLButtonElement).disabled = value;
+  ($('loginBtn') as HTMLButtonElement).disabled = value;
 }
 
 async function send(req: WorkerRequest): Promise<ExportResponse | ApplyResponse> {
   return (await browser.runtime.sendMessage(req)) as ExportResponse | ApplyResponse;
 }
 
-// ---- init ----
-document.addEventListener('DOMContentLoaded', () => {
-  browser.storage.local.get(['prefLang', 'prefTheme']).then((result) => {
-    applyTheme(result.prefTheme === 'dark' ? 'dark' : 'light');
+function applyErrorMessage(res: Extract<ApplyResponse, { ok: false }>, t: Messages): string {
+  switch (res.error) {
+    case 'format':
+      return t.errFormat;
+    case 'incomplete':
+      return t.errIncomplete;
+    case 'wrongPlatform':
+      return t.errWrongPlatform;
+    case 'noValid':
+      return t.errNoValid;
+    case 'applyFailed':
+      return t.errApplyFailed;
+    default:
+      return t.errCookie + (res.message ?? '');
+  }
+}
 
-    const stored = typeof result.prefLang === 'string' ? result.prefLang : DEFAULT_LANG;
-    const lang: Lang = isLang(stored) ? stored : DEFAULT_LANG;
-    const select = $('langSelect') as HTMLSelectElement;
-    select.value = lang;
-    applyLanguage(lang);
-  });
-});
+// ---- init ----
+function init(): void {
+  buildSwitcher();
+  buildLangSelect();
+
+  browser.storage.local
+    .get(['prefLang', 'prefTheme'])
+    .then((result) => start(result))
+    .catch(() => start({}));
+}
+
+function start(result: { prefLang?: unknown; prefTheme?: unknown }): void {
+  applyTheme(result.prefTheme === 'dark' ? 'dark' : 'light');
+  const stored = typeof result.prefLang === 'string' ? result.prefLang : DEFAULT_LANG;
+  const lang: Lang = isLang(stored) ? stored : DEFAULT_LANG;
+  ($('langSelect') as HTMLSelectElement).value = lang;
+  applyLanguage(lang);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
 
 $('themeToggle').addEventListener('click', () => {
   const next: Theme = currentTheme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
-  browser.storage.local.set({ prefTheme: next });
+  browser.storage.local.set({ prefTheme: next }).catch(() => {});
 });
 
 $('langSelect').addEventListener('change', (e) => {
   const value = (e.target as HTMLSelectElement).value;
   if (!isLang(value)) return;
   applyLanguage(value);
-  browser.storage.local.set({ prefLang: value });
-});
-
-document.querySelectorAll<HTMLInputElement>('input[name="platform"]').forEach((radio) => {
-  radio.addEventListener('change', updateUIForPlatform);
+  browser.storage.local.set({ prefLang: value }).catch(() => {});
 });
 
 $('sessionInput').addEventListener('input', updateTextareaDir);
@@ -141,50 +244,73 @@ $('copyLinkBtn').addEventListener('click', () => {
 });
 
 $('exportBtn').addEventListener('click', async () => {
+  if (busy) return;
   const platform = selectedPlatformId();
   const t = getMessages(currentLang);
   const input = $('sessionInput') as HTMLTextAreaElement;
-
-  const res = (await send({ type: 'EXPORT', platform })) as ExportResponse;
-  if (res.ok) {
-    input.value = res.data;
-    updateTextareaDir();
-    try {
-      await navigator.clipboard.writeText(res.data);
-    } catch {
-      /* clipboard may be unavailable; the text is still in the box */
+  hideNotice();
+  setBusy(true);
+  try {
+    const res = (await send({ type: 'EXPORT', platform })) as ExportResponse;
+    if (res.ok) {
+      input.value = res.data;
+      updateTextareaDir();
+      try {
+        await navigator.clipboard.writeText(res.data);
+      } catch {
+        /* clipboard may be unavailable; the text is still in the box */
+      }
+      showStatus(t.exportSuccess, 'info');
+    } else if (res.error === 'noSession') {
+      showNotice(t.errNoSession);
+    } else if (res.error === 'http') {
+      showNotice(t.errHttp);
+    } else {
+      showNotice(t.errCookie + (res.message ?? ''));
     }
-    showStatus(t.exportSuccess, '#2563eb');
-  } else if (res.error === 'noSession') {
-    alert(t.errNoSession);
-  } else {
-    alert(t.errCookie + (res.message ?? ''));
+  } finally {
+    setBusy(false);
   }
 });
 
 $('loginBtn').addEventListener('click', async () => {
+  if (busy) return;
   const platform = selectedPlatformId();
+  const cfg = getPlatform(platform);
   const t = getMessages(currentLang);
   const input = $('sessionInput') as HTMLTextAreaElement;
   const payload = input.value.trim();
 
+  hideNotice();
   if (!payload) {
-    alert(t.errEmpty);
+    showNotice(t.errEmpty);
     return;
   }
 
-  const res = (await send({ type: 'APPLY', platform, payload })) as ApplyResponse;
-  if (res.ok) {
-    showStatus(t.status);
-    setTimeout(() => {
-      input.value = '';
-      updateTextareaDir();
-    }, 2000);
-  } else if (res.error === 'format') {
-    alert(t.errFormat);
-  } else if (res.error === 'incomplete') {
-    alert(t.errIncomplete);
-  } else {
-    alert(t.errCookie + (res.message ?? ''));
+  // Destructive services (Google wipes every Google account) require a confirm.
+  if (cfg?.confirmApply) {
+    const confirmed = await showConfirm(t.confirmWipe.replace('{s}', cfg.label));
+    if (!confirmed) return;
+  }
+
+  setBusy(true);
+  try {
+    const res = (await send({ type: 'APPLY', platform, payload })) as ApplyResponse;
+    if (res.ok) {
+      const skipped = (res.failed ?? 0) + (res.expiredSkipped ?? 0) + (res.mismatchedSkipped ?? 0);
+      if (skipped > 0) {
+        showStatus(t.warnPartial.replace('{n}', String(skipped)), 'warn');
+      } else {
+        showStatus(t.status, 'success');
+      }
+      setTimeout(() => {
+        input.value = '';
+        updateTextareaDir();
+      }, 2000);
+    } else {
+      showNotice(applyErrorMessage(res, t));
+    }
+  } finally {
+    setBusy(false);
   }
 });

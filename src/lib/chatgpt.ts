@@ -9,27 +9,62 @@ export interface ChatgptSession {
 export const CHUNK_SIZE = 3900;
 
 /**
- * Parse a ChatGPT session payload. Accepts either the full JSON from
- * `/api/auth/session` or loose text, falling back to regex extraction.
- * Returns null when the required fields are missing.
+ * ChatGPT cookie names. These are implementation details of chatgpt.com and
+ * may change on OpenAI's side; keep them here, documented, so breakage is
+ * easy to locate and patch.
  */
-export function parseChatgptSession(raw: string): ChatgptSession | null {
+export const CHATGPT_COOKIES = {
+  /** NextAuth session JWT (chunked with a `.N` suffix when > CHUNK_SIZE). */
+  sessionToken: '__Secure-next-auth.session-token',
+  /** Selected workspace/account id. */
+  account: '_account',
+  /** Per-user id. */
+  puid: '_puid',
+  /** Display name hint. */
+  guestName: 'oai-gn',
+} as const;
+
+/** How long applied ChatGPT cookies should live (computed dynamically). */
+export const COOKIE_TTL_DAYS = 180;
+
+/** A fresh far-future expiration (epoch seconds), COOKIE_TTL_DAYS from now. */
+export function freshExpiration(now: number = Date.now()): number {
+  return Math.floor(now / 1000) + COOKIE_TTL_DAYS * 24 * 60 * 60;
+}
+
+/**
+ * Parse a ChatGPT session payload. Accepts the parsed session object (from the
+ * versioned envelope), the full JSON string from `/api/auth/session`, or loose
+ * text (regex fallback). Returns null when the required fields are missing.
+ */
+export function parseChatgptSession(raw: unknown): ChatgptSession | null {
   let sessionToken = '';
   let accountId = '';
   let userId = '';
   let userName = '';
 
-  try {
-    const data = JSON.parse(raw);
-    sessionToken = data.sessionToken ?? '';
-    accountId = data.account?.id ?? '';
-    userId = data.user?.id ?? '';
-    userName = data.user?.name ?? '';
-  } catch {
-    sessionToken = raw.match(/"sessionToken"\s*:\s*"([^"]+)"/)?.[1] ?? '';
-    accountId = raw.match(/"account"\s*:\s*\{[^}]*"id"\s*:\s*"([^"]+)"/)?.[1] ?? '';
-    userId = raw.match(/"user"\s*:\s*\{[^}]*"id"\s*:\s*"([^"]+)"/)?.[1] ?? '';
-    userName = raw.match(/"name"\s*:\s*"([^"]+)"/)?.[1] ?? '';
+  const fromObject = (data: {
+    sessionToken?: unknown;
+    account?: { id?: unknown };
+    user?: { id?: unknown; name?: unknown };
+  }) => {
+    sessionToken = typeof data.sessionToken === 'string' ? data.sessionToken : '';
+    accountId = typeof data.account?.id === 'string' ? data.account.id : '';
+    userId = typeof data.user?.id === 'string' ? data.user.id : '';
+    userName = typeof data.user?.name === 'string' ? data.user.name : '';
+  };
+
+  if (typeof raw === 'object' && raw !== null) {
+    fromObject(raw);
+  } else if (typeof raw === 'string') {
+    try {
+      fromObject(JSON.parse(raw));
+    } catch {
+      sessionToken = raw.match(/"sessionToken"\s*:\s*"([^"]+)"/)?.[1] ?? '';
+      accountId = raw.match(/"account"\s*:\s*\{[^}]*"id"\s*:\s*"([^"]+)"/)?.[1] ?? '';
+      userId = raw.match(/"user"\s*:\s*\{[^}]*"id"\s*:\s*"([^"]+)"/)?.[1] ?? '';
+      userName = raw.match(/"name"\s*:\s*"([^"]+)"/)?.[1] ?? '';
+    }
   }
 
   if (!sessionToken || !accountId || !userId) return null;
