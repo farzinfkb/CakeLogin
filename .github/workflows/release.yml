@@ -21,16 +21,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Typecheck, lint, test
+      - name: Typecheck, lint, README sync, test
         run: |
           npm run typecheck
           npm run lint
+          npm run check:readme
           npm test
 
-      - name: Build and package
+      - name: Build and package (Chromium + Firefox)
         run: |
           npm run build
+          node scripts/build-firefox.mjs
           npm run zip
+          npm run zip:firefox
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

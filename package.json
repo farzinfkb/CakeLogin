@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build:firefox": "npm run build && node scripts/build-firefox.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -13,7 +14,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,json,css,html}\" \"tests/**/*.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "zip": "node scripts/zip.mjs"
+    "check:readme": "node scripts/check-readme-sync.mjs",
+    "zip": "node scripts/zip.mjs",
+    "zip:firefox": "node scripts/zip.mjs dist-firefox firefox"
   },
   "author": "Paydar Server Team",
   "license": "MIT",

@@ -25,17 +25,31 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: README sync (EN/FA)
+        run: npm run check:readme
+
       - name: Test
         run: npm test
 
-      - name: Build
+      - name: Build (Chromium)
         run: npm run build
 
-      - name: Package
-        run: npm run zip
+      - name: Build (Firefox)
+        run: node scripts/build-firefox.mjs
 
-      - name: Upload build artifact
+      - name: Package
+        run: |
+          npm run zip
+          npm run zip:firefox
+
+      - name: Upload Chromium build
         uses: actions/upload-artifact@v4
         with:
-          name: session-login-dist
+          name: session-login-chromium
           path: dist/
+
+      - name: Upload Firefox build
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-login-firefox
+          path: dist-firefox/

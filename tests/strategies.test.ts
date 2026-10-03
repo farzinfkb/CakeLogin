@@ -104,7 +104,9 @@ describe('applySession (cookie)', () => {
   });
 
   it('rejects an envelope tagged with a different platform', async () => {
-    const payload = JSON.stringify(makeCookieEnvelope('google', [cookie({ domain: '.google.com' })]));
+    const payload = JSON.stringify(
+      makeCookieEnvelope('google', [cookie({ domain: '.google.com' })]),
+    );
     const res = await applySession('github', PLATFORMS.github, payload);
     expect(res).toMatchObject({ ok: false, error: 'wrongPlatform', detectedPlatform: 'google' });
   });
@@ -117,9 +119,7 @@ describe('applySession (cookie)', () => {
   });
 
   it('skips expired cookies and fails with noValid when none remain', async () => {
-    const payload = JSON.stringify(
-      makeCookieEnvelope('github', [cookie({ expirationDate: 1 })]),
-    );
+    const payload = JSON.stringify(makeCookieEnvelope('github', [cookie({ expirationDate: 1 })]));
     const res = await applySession('github', PLATFORMS.github, payload);
     expect(res).toMatchObject({ ok: false, error: 'noValid' });
   });
