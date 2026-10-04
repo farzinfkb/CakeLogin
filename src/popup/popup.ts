@@ -8,12 +8,6 @@ let currentTheme: Theme = 'light';
 let busy = false;
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
-const THEME_ICONS: Record<Theme, string> = {
-  light:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
-};
-
 function $(id: string): HTMLElement {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Missing element #${id}`);
@@ -23,16 +17,6 @@ function $(id: string): HTMLElement {
 function selectedPlatformId(): string {
   const checked = document.querySelector<HTMLInputElement>('input[name="platform"]:checked');
   return checked?.value ?? PLATFORM_ORDER[0];
-}
-
-/** Render a trusted, static SVG string into an element without innerHTML. */
-function setIcon(el: HTMLElement, svg: string): void {
-  el.replaceChildren();
-  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  const node = doc.documentElement;
-  if (node && node.nodeName.toLowerCase() === 'svg') {
-    el.append(document.importNode(node, true));
-  }
 }
 
 // ---- build dynamic UI from the single source of truth ----
@@ -71,7 +55,7 @@ function buildLangSelect(): void {
 function applyTheme(theme: Theme): void {
   currentTheme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = currentTheme;
-  setIcon($('themeToggle'), THEME_ICONS[currentTheme]);
+  // The sun/moon icons live in the markup; CSS shows the right one per theme.
 }
 
 function placeholderFor(platform: string, t: Messages): string {

@@ -525,7 +525,7 @@
         border-radius: 9px;
         border: 1px solid var(--border-strong);
         background-color: var(--surface-2);
-        color: var(--accent);
+        color: var(--text);
         cursor: pointer;
         transition:
           border-color 0.2s,
@@ -535,10 +535,21 @@
       }
       .icon-btn:hover {
         border-color: var(--accent);
+        color: var(--accent);
         background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
       }
       .icon-btn:active {
         transform: scale(0.92);
+      }
+      /* show moon in light mode, sun in dark mode */
+      .icon-btn .icon-sun {
+        display: none;
+      }
+      :root[data-theme='dark'] .icon-btn .icon-moon {
+        display: none;
+      }
+      :root[data-theme='dark'] .icon-btn .icon-sun {
+        display: block;
       }
       .icon-btn svg {
         width: 18px;
@@ -554,12 +565,33 @@
           <h3 id="t-title">Session Login</h3>
         </div>
         <div class="header-controls">
-          <button
-            id="themeToggle"
-            class="icon-btn"
-            type="button"
-            aria-label="Toggle theme"
-          ></button>
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme">
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
+              <path
+                d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1"
+              />
+            </svg>
+          </button>
           <select id="langSelect" aria-label="Language"></select>
         </div>
       </div>
