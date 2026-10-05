@@ -1,6 +1,6 @@
 {
   "dir": "rtl",
-  "title": "ورود با سشن",
+  "title": "CakeLogin",
   "copyBtn": "کپی",
   "copied": "کپی شد!",
   "placeGPT": "متن سشن ChatGPT را اینجا پیست کنید",
@@ -9,7 +9,7 @@
   "exportBtn": "استخراج سشن",
   "exportSuccess": "کپی شد!",
   "status": "سشن با موفقیت اعمال شد!",
-  "footer": "ساخته شده توسط تیم پایدارسرور",
+  "footer": "Built with ❤️ In Persia 🦁☀️",
   "errEmpty": "لطفاً داده‌ها را وارد کنید.",
   "errFormat": "خطا در پردازش JSON.",
   "errIncomplete": "اطلاعات ناقص است.",

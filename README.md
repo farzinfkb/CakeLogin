@@ -1,12 +1,12 @@
 <div align="center">
 
-# 🔐 Session Login
+# 🍰 CakeLogin
 
 **Quickly sign in to your favorite services by exporting and importing session cookies.**
 
-Built by the **Paydar Server Team**
+Built with ❤️ In Persia 🦁☀️
 
-[🇮🇷 نسخه فارسی](README.fa.md) · [Privacy Policy](PRIVACY.md) · [Telegram](https://t.me/PaydarServers)
+[🇮🇷 نسخه فارسی](README.fa.md) · [Privacy Policy](PRIVACY.md)
 
 </div>
 
@@ -14,7 +14,7 @@ Built by the **Paydar Server Team**
 
 ## About
 
-**Session Login** is a lightweight Chrome extension (Manifest V3) that lets you **export**
+**CakeLogin** is a lightweight Chrome extension (Manifest V3) that lets you **export**
 your current session from a supported service and **re-apply** it later — in another
 browser, another profile, or another device of your own — without typing your password
 again.
@@ -138,7 +138,7 @@ switcher are derived automatically, so nothing else needs editing. Token-based s
 ### Export a session (from the account you're logged into)
 
 1. Open the website you're logged into (e.g. ChatGPT).
-2. Click the **Session Login** icon.
+2. Click the **CakeLogin** icon.
 3. Select the matching **service tab** (ChatGPT, Canva, Claude, GitHub, Google, Twitter, Grok).
 4. Click **Export & Copy**.
    - The session text/cookies appear in the box and are copied to your clipboard.
@@ -223,5 +223,5 @@ and others — and may have security implications. You are responsible for how y
 ---
 
 <div align="center">
-Made with ☕ by <a href="https://t.me/PaydarServers">Paydar Server Team</a>
+Built with ❤️ In Persia 🦁☀️
 </div>
