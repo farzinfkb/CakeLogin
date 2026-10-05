@@ -102,9 +102,9 @@ export function getPlatform(id: string): PlatformConfig | undefined {
   return Object.hasOwn(PLATFORMS, id) ? PLATFORMS[id] : undefined;
 }
 
-/** Tab match patterns for every domain a platform owns. */
+/** Tab match patterns for every domain a platform owns (https only). */
 export function tabMatchesFor(cfg: PlatformConfig): string[] {
-  return cfg.domains.map((d) => `*://*.${d}/*`);
+  return cfg.domains.map((d) => `https://*.${d}/*`);
 }
 
 /** All unique cookie domains across every platform. */

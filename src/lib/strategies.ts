@@ -56,6 +56,12 @@ async function exportToken(platformId: string, cfg: PlatformConfig): Promise<Exp
 async function exportCookies(platformId: string, cfg: PlatformConfig): Promise<ExportResponse> {
   const cookies = await getCookiesForDomains(cfg.domains);
   if (cookies.length === 0) return { ok: false, error: 'noSession' };
+  // A logged-out browser still has tracking cookies; require a real session
+  // cookie so we don't export (and later fail to apply) an empty session.
+  const critical = cfg.criticalCookies ?? [];
+  if (critical.length > 0 && !critical.some((n) => cookies.some((c) => nameMatches(c.name, n)))) {
+    return { ok: false, error: 'noSession' };
+  }
   const envelope = makeCookieEnvelope(platformId, formatCookies(cookies));
   return { ok: true, data: JSON.stringify(envelope, null, 2) };
 }
@@ -185,8 +191,11 @@ async function applyToken(cfg: PlatformConfig, session: unknown): Promise<ApplyR
 
   // Nothing destructive happens until inside the try.
   const snap = await snapshotCookies(cfg.domains);
+  // Keep Cloudflare cookies so clearing the session doesn't trigger a challenge.
+  const keep = snap.filter((c) => c.name === 'cf_clearance' || c.name === '__cf_bm');
   try {
     await clearCookies(cfg.domains);
+    if (keep.length) await applyCookieArray(keep);
     if (!(await setChatgptCookies(parsed))) throw new Error('critical set failed');
     return { ok: true };
   } catch {

@@ -3,5 +3,8 @@
 node_modules/
 dist/
 dist-firefox/
+coverage/
+.env
+.env.*
 *.zip
 stats.html

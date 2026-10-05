@@ -91,7 +91,16 @@ export function isValidCookieShape(c: unknown): c is ExportedCookie {
   if (o.path !== undefined && typeof o.path !== 'string') return false;
   // `null` (common in Cookie-Editor exports) is tolerated and treated as "unset".
   if (o.sameSite != null && !VALID_SAME_SITE.includes(o.sameSite as SameSite)) return false;
-  if (o.expirationDate !== undefined && typeof o.expirationDate !== 'number') return false;
+  // Reject NaN / Infinity / negative / millisecond-scale garbage.
+  if (o.expirationDate !== undefined) {
+    if (typeof o.expirationDate !== 'number' || !Number.isFinite(o.expirationDate)) return false;
+    if (o.expirationDate < 0) return false;
+  }
+  // Booleans, when present, must actually be booleans.
+  for (const flag of ['secure', 'httpOnly', 'hostOnly', 'session'] as const) {
+    if (o[flag] !== undefined && typeof o[flag] !== 'boolean') return false;
+  }
+  if (o.storeId !== undefined && typeof o.storeId !== 'string') return false;
   return true;
 }
 
@@ -170,6 +179,9 @@ function toSetDetails(cookie: ExportedCookie): Cookies.SetDetailsType {
   if (cookie.sameSite != null) details.sameSite = cookie.sameSite;
   if (!cookie.hostOnly && cookie.domain) details.domain = cookie.domain;
   if (!cookie.session && cookie.expirationDate) details.expirationDate = cookie.expirationDate;
+  // Preserve the cookie's store (Firefox containers / incognito) instead of
+  // always writing to the default store.
+  if (cookie.storeId) details.storeId = cookie.storeId;
   return details;
 }
 

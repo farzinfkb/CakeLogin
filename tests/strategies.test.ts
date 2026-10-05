@@ -57,6 +57,12 @@ describe('exportSession (cookie)', () => {
     const res = await exportSession('github', PLATFORMS.github);
     expect(res).toMatchObject({ ok: false, error: 'noSession' });
   });
+
+  it('reports noSession when only tracking cookies exist (no critical cookie)', async () => {
+    getAllMock.mockResolvedValue([{ ...cookie({ name: '_ga' }), firstPartyDomain: '' }]);
+    const res = await exportSession('github', PLATFORMS.github);
+    expect(res).toMatchObject({ ok: false, error: 'noSession' });
+  });
 });
 
 describe('exportSession (token / ChatGPT)', () => {

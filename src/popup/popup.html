@@ -374,6 +374,14 @@
         margin-bottom: 2px;
       }
 
+      .sec-warn {
+        margin: 10px 0 0;
+        font-size: 10.5px;
+        line-height: 1.4;
+        text-align: center;
+        color: var(--text-faint);
+      }
+
       /* status + notice share colours derived from theme tokens */
       #status {
         display: none;
@@ -596,21 +604,32 @@
       </div>
 
       <!-- platform radios are built in popup.ts from PLATFORM_ORDER -->
-      <div class="platform-switcher" id="platformSwitcher"></div>
+      <div
+        class="platform-switcher"
+        id="platformSwitcher"
+        role="radiogroup"
+        aria-label="Service"
+      ></div>
 
       <div class="link-box" id="apiLinkBox">
         <code id="apiLink">https://chatgpt.com/api/auth/session</code>
         <button id="copyLinkBtn">Copy</button>
       </div>
 
-      <textarea id="sessionInput" placeholder="Paste data here"></textarea>
+      <textarea
+        id="sessionInput"
+        aria-label="Session data"
+        placeholder="Paste data here"
+      ></textarea>
 
       <div class="action-buttons">
         <button id="exportBtn" class="export-btn">Export & Copy</button>
         <button id="loginBtn" class="main-btn">Apply & Login</button>
       </div>
 
-      <div id="status"></div>
+      <p id="t-secwarn" class="sec-warn"></p>
+
+      <div id="status" role="status" aria-live="polite"></div>
 
       <!-- in-app notice / confirm (replaces native alert/confirm) -->
       <div id="notice" class="notice" role="alert">

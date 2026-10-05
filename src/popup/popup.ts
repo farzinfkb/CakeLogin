@@ -95,6 +95,7 @@ function applyLanguage(lang: Lang): void {
   $('copyLinkBtn').textContent = t.copyBtn;
   $('loginBtn').textContent = t.loginBtn;
   $('exportBtn').textContent = t.exportBtn;
+  $('t-secwarn').textContent = t.secWarn;
   $('t-footer').textContent = t.footer;
   updateUIForPlatform();
 }
@@ -118,9 +119,13 @@ function showStatus(text: string, kind: 'success' | 'info' | 'warn' = 'success')
   el.style.display = 'block';
   el.textContent = text;
   if (statusTimer) clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => {
-    el.style.display = 'none';
-  }, 3000);
+  // Warnings carry the multi-count breakdown, so give them longer to read.
+  statusTimer = setTimeout(
+    () => {
+      el.style.display = 'none';
+    },
+    kind === 'warn' ? 7000 : 3000,
+  );
 }
 
 /** Resolver for an in-flight confirm, so hiding the notice cancels it safely. */
@@ -201,7 +206,14 @@ function setBusy(value: boolean): void {
 }
 
 async function send(req: WorkerRequest): Promise<ExportResponse | ApplyResponse> {
-  return (await browser.runtime.sendMessage(req)) as ExportResponse | ApplyResponse;
+  try {
+    const res = (await browser.runtime.sendMessage(req)) as ExportResponse | ApplyResponse;
+    // A missing/closed worker can resolve undefined instead of rejecting.
+    if (!res) return { ok: false, error: 'generic', message: 'No response from background' };
+    return res;
+  } catch (err) {
+    return { ok: false, error: 'generic', message: (err as Error).message };
+  }
 }
 
 function applyErrorMessage(res: Extract<ApplyResponse, { ok: false }>, t: Messages): string {
@@ -273,13 +285,18 @@ $('sessionInput').addEventListener('input', updateTextareaDir);
 
 $('copyLinkBtn').addEventListener('click', () => {
   const link = $('apiLink').textContent ?? '';
-  navigator.clipboard.writeText(link).then(() => {
-    const btn = $('copyLinkBtn');
-    btn.textContent = getMessages(currentLang).copied;
-    setTimeout(() => {
-      btn.textContent = getMessages(currentLang).copyBtn;
-    }, 2000);
-  });
+  navigator.clipboard
+    .writeText(link)
+    .then(() => {
+      const btn = $('copyLinkBtn');
+      btn.textContent = getMessages(currentLang).copied;
+      setTimeout(() => {
+        btn.textContent = getMessages(currentLang).copyBtn;
+      }, 2000);
+    })
+    .catch(() => {
+      /* clipboard unavailable; ignore */
+    });
 });
 
 $('exportBtn').addEventListener('click', async () => {
@@ -362,9 +379,12 @@ $('loginBtn').addEventListener('click', async () => {
       } else {
         showStatus(t.status, 'success');
       }
+      // Clear the box after a moment, but only if the user hasn't touched it.
       setTimeout(() => {
-        input.value = '';
-        updateTextareaDir();
+        if (input.value === payload) {
+          input.value = '';
+          updateTextareaDir();
+        }
       }, 2000);
     } else {
       showNotice(applyErrorMessage(res, t));

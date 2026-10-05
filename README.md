@@ -86,8 +86,8 @@ npm run lint           # ESLint
 npm run format         # Prettier
 npm run typecheck      # tsc --noEmit (browser + node projects)
 npm run check:readme   # verify README.md and README.fa.md stay in sync
-npm run zip            # package dist/ into session-login-<version>.zip
-npm run zip:firefox    # package dist-firefox/ into session-login-firefox-<version>.zip
+npm run zip            # package dist/ into cakelogin-<version>.zip
+npm run zip:firefox    # package dist-firefox/ into cakelogin-firefox-<version>.zip
 ```
 
 **Load in Firefox:** run `npm run build:firefox`, open `about:debugging` →
@@ -209,9 +209,16 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
   may not always produce a working login on another device.
 - Pasting an export into the **wrong service tab** is detected and rejected
   (the export is tagged with the platform it came from).
-- **Firefox First-Party Isolation (FPI):** reading cookies falls back to a
-  non-partitioned query, but writing/removing cookies under FPI is not fully
-  supported — applying a session may fail while FPI is enabled.
+- **Firefox First-Party Isolation (FPI):** applying a session is refused with a
+  clear message while FPI is enabled (cookie writes need a partition key we
+  can't infer); exporting still works.
+- **Apply replaces the current session** for that service: its cookies are
+  cleared first, then the imported ones are written. For ChatGPT the Cloudflare
+  cookies (`cf_clearance`, `__cf_bm`) are preserved to avoid a challenge.
+- **An export is full account access** — treat the exported text like a
+  password. It is copied to your clipboard; clear the clipboard when done.
+- **Incognito (Chrome):** the extension uses `incognito: "split"`, so you must
+  enable it for Incognito separately in `chrome://extensions`.
 
 ## Disclaimer
 

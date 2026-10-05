@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Changed
 
 - **Rebranded to CakeLogin**: new logo, extension name, popup title (all
-  locales), npm package name, Firefox `gecko.id` (`cakelogin@cakelogin`) and
+  locales), npm package name, Firefox `gecko.id` (`cakelogin@farzink.com`) and
   zip filenames. Removed the Telegram handle/links everywhere. Brand source
   assets moved to `assets/brand/`.
 - Footer shows the Lion & Sun flag (`public/flag-iran.svg`); Google tab accent
@@ -23,12 +23,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Clear `fpiUnsupported` error on Firefox First-Party Isolation instead of a
   misleading "rollback failed".
 
+### Security & robustness
+
+- An export is flagged as **full account access** in the UI, and the privacy
+  policy spells out the risk; the exported text is unencrypted — treat it like a
+  password.
+- The background worker ignores messages whose `sender.id` isn't this
+  extension; `runtime.sendMessage` failures are caught and surfaced instead of
+  becoming unhandled rejections.
+- Cookies keep their **store** (`storeId`) on import, so Firefox containers /
+  incognito are no longer merged into the default store.
+- ChatGPT apply preserves the Cloudflare cookies (`cf_clearance`, `__cf_bm`).
+- Stricter cookie validation (rejects NaN/negative/∞ `expirationDate` and
+  non-boolean flags); `minimum_chrome_version` set; host permissions are
+  HTTPS-only.
+- Release/CI now reference the `cakelogin-*.zip` artifacts (the rename broke the
+  old `session-login-*.zip` glob).
+
 ### Fixed
 
 - Critical-cookie matching is prefix-aware (`name === n || name.startsWith(n + '.')`),
   so a chunked ChatGPT token no longer trips a false `rollbackFailed`.
 - `ensurePermissions` now returns `false` (not `true`) when the permission
   request throws — an honest failure instead of proceeding without access.
+- Export refuses a logged-out browser (requires a critical cookie); the Apply
+  textarea is only cleared if untouched; `copyLinkBtn` handles clipboard
+  rejection; warnings stay visible longer and `#status` is an ARIA live region.
 
 ## [2.2.0] — 2026-10-04
 

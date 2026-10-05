@@ -9,6 +9,7 @@
   "exportBtn": "Export & Copy",
   "exportSuccess": "Exported & Copied!",
   "status": "Session applied successfully!",
+  "secWarn": "⚠ An export grants full account access — keep it private; never share it.",
   "footer": "Built with ❤️ In Persia",
   "errEmpty": "Please paste the data.",
   "errFormat": "Error processing JSON.",
