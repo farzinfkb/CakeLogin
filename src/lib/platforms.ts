@@ -26,6 +26,8 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Canva',
     domains: ['canva.com'],
     url: 'https://www.canva.com',
+    // CUI is Canva's logged-in user-identity cookie (absent when logged out).
+    criticalCookies: ['CUI'],
     accent: '#8b3dff',
     accent2: '#00c4cc',
   },
@@ -55,8 +57,11 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     // Wiping google.com signs out of every Google account (Gmail, YouTube…),
     // so applying requires an explicit confirmation.
     confirmApply: true,
-    accent: '#4285f4',
-    accent2: '#1a73e8',
+    // Core Google account session cookies (present on .google.com/.youtube.com).
+    criticalCookies: ['SID', '__Secure-1PSID'],
+    // Red — this tab is mostly used for YouTube.
+    accent: '#ff4e45',
+    accent2: '#e62117',
   },
   twitter: {
     type: 'cookie',
@@ -72,6 +77,8 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     label: 'Grok',
     domains: ['grok.com'],
     url: 'https://grok.com',
+    // sso / sso-rw are Grok's session JWT cookies.
+    criticalCookies: ['sso', 'sso-rw'],
     accent: '#536471',
     accent2: '#2f3336',
   },

@@ -358,11 +358,13 @@
         align-items: center;
         gap: 6px;
       }
-      .lion-sun {
-        width: 24px;
-        height: 15px;
+      .flag {
+        width: 22px;
+        height: 13px;
         flex-shrink: 0;
-        color: #c99a3a;
+        border-radius: 2px;
+        box-shadow: 0 0 0 1px var(--border-strong);
+        object-fit: cover;
       }
       .footer::before {
         content: '';
@@ -622,37 +624,7 @@
       <div class="footer">
         <span class="brand">
           <span id="t-footer">Built with ❤️ In Persia</span>
-          <svg
-            class="lion-sun"
-            viewBox="0 0 64 40"
-            fill="currentColor"
-            aria-label="Lion and Sun"
-            role="img"
-          >
-            <g>
-              <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <line x1="53" y1="2" x2="53" y2="6" />
-                <line x1="53" y1="18" x2="53" y2="22" />
-                <line x1="43" y1="12" x2="47" y2="12" />
-                <line x1="59" y1="12" x2="63" y2="12" />
-                <line x1="46" y1="5" x2="48.5" y2="8" />
-                <line x1="60" y1="5" x2="57.5" y2="8" />
-                <line x1="46" y1="19" x2="48.5" y2="16" />
-                <line x1="60" y1="19" x2="57.5" y2="16" />
-              </g>
-              <circle cx="53" cy="12" r="5.5" />
-            </g>
-            <circle cx="45" cy="6" r="2.6" />
-            <path
-              d="M4 19 C3 15 6 14 9 15 L11 8 L14 15 C15 8 24 7 25 15 C31 14 36 15 40 17 C44 12 46 9 45 7 C45 10 42 14 42 18 C42 21 41 22 40 23 L13 23 C9 23 6 22 4 19 Z"
-            />
-            <path d="M14 16 C14 10 22 10 23 16 C22 19 16 19 14 16 Z" />
-            <rect x="14" y="22" width="2.8" height="11" rx="1.4" />
-            <rect x="20" y="22" width="2.8" height="11" rx="1.4" />
-            <rect x="32" y="22" width="2.8" height="11" rx="1.4" />
-            <rect x="37" y="22" width="2.8" height="11" rx="1.4" />
-            <circle cx="9.5" cy="18" r="1" fill="#2a2008" />
-          </svg>
+          <img class="flag" src="/flag-iran.svg" alt="Lion and Sun flag" width="22" height="13" />
         </span>
       </div>
     </div>
