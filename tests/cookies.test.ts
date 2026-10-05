@@ -21,6 +21,7 @@ import {
   domainMatches,
   isExpired,
   normalizeCookie,
+  isValidCookieShape,
 } from '../src/lib/cookies';
 
 function cookie(partial: Partial<Cookies.Cookie>): Cookies.Cookie {
@@ -203,5 +204,40 @@ describe('normalizeCookie', () => {
       hostOnly: false,
     } as ExportedCookie);
     expect(out).toMatchObject({ secure: true, path: '/', hostOnly: true });
+  });
+});
+
+describe('isValidCookieShape (strict)', () => {
+  const base = { name: 'a', value: 'v', domain: '.x.com' };
+  it('accepts a minimal valid cookie', () => {
+    expect(isValidCookieShape(base)).toBe(true);
+  });
+  it('rejects NaN / negative / Infinity expirationDate', () => {
+    expect(isValidCookieShape({ ...base, expirationDate: NaN })).toBe(false);
+    expect(isValidCookieShape({ ...base, expirationDate: -5 })).toBe(false);
+    expect(isValidCookieShape({ ...base, expirationDate: Infinity })).toBe(false);
+  });
+  it('rejects non-boolean flags', () => {
+    expect(isValidCookieShape({ ...base, secure: 'yes' })).toBe(false);
+    expect(isValidCookieShape({ ...base, httpOnly: 1 })).toBe(false);
+  });
+});
+
+describe('applyCookieArray storeId passthrough', () => {
+  it('forwards storeId to cookies.set', async () => {
+    const c = {
+      name: 'a',
+      value: 'v',
+      domain: '.x.com',
+      path: '/',
+      secure: true,
+      httpOnly: false,
+      sameSite: 'lax',
+      session: false,
+      hostOnly: false,
+      storeId: 'firefox-container-3',
+    } as ExportedCookie;
+    await applyCookieArray([c]);
+    expect(setMock.mock.calls[0][0]).toMatchObject({ storeId: 'firefox-container-3' });
   });
 });

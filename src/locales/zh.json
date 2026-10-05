@@ -9,6 +9,7 @@
   "exportBtn": "导出当前会话",
   "exportSuccess": "已复制！",
   "status": "会话应用成功！",
+  "secWarn": "⚠ 导出内容等同于完整账户访问权限，请妥善保密，切勿分享。",
   "footer": "Built with ❤️ In Persia",
   "errEmpty": "请粘贴数据。",
   "errFormat": "JSON处理错误。",

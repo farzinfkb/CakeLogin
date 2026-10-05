@@ -34,6 +34,8 @@ export interface Messages {
   exportBtn: string;
   exportSuccess: string;
   status: string;
+  /** Persistent security reminder shown under the actions. */
+  secWarn: string;
   footer: string;
   errEmpty: string;
   errFormat: string;

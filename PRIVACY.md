@@ -1,6 +1,6 @@
 # Privacy Policy — CakeLogin
 
-_Last updated: 2026-10-03_
+_Last updated: 2026-10-06_
 
 **CakeLogin** ("the extension") is a browser tool that lets you export, import,
 and apply session cookies so you can quickly sign in to ChatGPT, Canva, Claude,
@@ -30,6 +30,13 @@ GitHub, Google (including Gemini and YouTube), Twitter/X, and Grok.
 - Preferences are kept in `chrome.storage.local` on your device.
 - When you export a session, the text is placed in the popup field and copied to your
   clipboard. What you do with that exported text afterwards is under your control.
+
+## Security note
+
+An exported session is equivalent to **full access to that account** — anyone who
+obtains it can sign in as you, without a password or 2FA. Treat the exported text like a
+password: do not share it, store it only somewhere you trust, and clear your clipboard
+after pasting it. The extension does not encrypt the export.
 
 ## Data sharing
 

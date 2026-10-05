@@ -25,6 +25,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Format check
+        run: npm run format:check
+
       - name: README sync (EN/FA)
         run: npm run check:readme
 
@@ -48,11 +51,11 @@ jobs:
       - name: Upload Chromium build
         uses: actions/upload-artifact@v4
         with:
-          name: session-login-chromium
+          name: cakelogin-chromium
           path: dist/
 
       - name: Upload Firefox build
         uses: actions/upload-artifact@v4
         with:
-          name: session-login-firefox
+          name: cakelogin-firefox
           path: dist-firefox/

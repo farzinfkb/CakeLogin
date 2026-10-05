@@ -1,4 +1,5 @@
 import browser from 'webextension-polyfill';
+import type { Runtime } from 'webextension-polyfill';
 import { getPlatform, tabMatchesFor } from '../lib/platforms';
 import { exportSession, applySession } from '../lib/strategies';
 import { validateRequest } from '../lib/messaging';
@@ -35,7 +36,9 @@ async function handle(req: WorkerRequest): Promise<ExportResponse | ApplyRespons
   return res;
 }
 
-browser.runtime.onMessage.addListener((message: unknown) => {
+browser.runtime.onMessage.addListener((message: unknown, sender: Runtime.MessageSender) => {
+  // Only accept messages from this extension's own pages (the popup).
+  if (sender.id !== browser.runtime.id) return undefined;
   const req = validateRequest(message);
   if (!req) return Promise.resolve({ ok: false, error: 'generic', message: 'Bad request' });
   return runExclusive(() => handle(req));

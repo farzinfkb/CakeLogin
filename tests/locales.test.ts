@@ -23,6 +23,7 @@ const KEY_MAP = {
   exportBtn: true,
   exportSuccess: true,
   status: true,
+  secWarn: true,
   footer: true,
   errEmpty: true,
   errFormat: true,
