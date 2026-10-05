@@ -1,6 +1,6 @@
 {
   "dir": "ltr",
-  "title": "Session Login",
+  "title": "CakeLogin",
   "copyBtn": "Copy",
   "copied": "Copied!",
   "placeGPT": "Paste ChatGPT Session text here",
@@ -9,7 +9,7 @@
   "exportBtn": "Export & Copy",
   "exportSuccess": "Exported & Copied!",
   "status": "Session applied successfully!",
-  "footer": "Built by Paydar Server Team",
+  "footer": "Built with ❤️ In Persia 🦁☀️",
   "errEmpty": "Please paste the data.",
   "errFormat": "Error processing JSON.",
   "errIncomplete": "Incomplete data.",

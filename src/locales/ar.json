@@ -1,6 +1,6 @@
 {
   "dir": "rtl",
-  "title": "تسجيل الدخول",
+  "title": "CakeLogin",
   "copyBtn": "نسخ",
   "copied": "تم النسخ!",
   "placeGPT": "الصق نص جلسة ChatGPT",
@@ -9,7 +9,7 @@
   "exportBtn": "استخراج الجلسة",
   "exportSuccess": "تم النسخ!",
   "status": "تم تطبيق الجلسة بنجاح!",
-  "footer": "تم الإنشاء بواسطة فريق Paydar Server",
+  "footer": "Built with ❤️ In Persia 🦁☀️",
   "errEmpty": "الرجاء لصق البيانات.",
   "errFormat": "خطأ في معالجة JSON.",
   "errIncomplete": "بيانات غير مكتملة.",

@@ -6,11 +6,10 @@ const hostPermissions = allDomains().map((d) => `*://*.${d}/*`);
 
 export default defineManifest({
   manifest_version: 3,
-  name: 'Session Login',
+  name: 'CakeLogin',
   version: pkg.version,
   description:
     'Export, import and apply session cookies to quickly sign in to ChatGPT, Canva, Claude, GitHub, Google, Twitter and Grok.',
-  homepage_url: 'https://t.me/PaydarServers',
   action: {
     default_popup: 'src/popup/popup.html',
     default_icon: {

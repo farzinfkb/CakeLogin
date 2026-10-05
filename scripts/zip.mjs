@@ -19,7 +19,7 @@ if (!existsSync(srcDir)) {
 }
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const outName = `session-login${label}-${pkg.version}.zip`;
+const outName = `${pkg.name}${label}-${pkg.version}.zip`;
 const outPath = join(root, outName);
 
 const output = createWriteStream(outPath);

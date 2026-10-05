@@ -1,8 +1,8 @@
-# Privacy Policy — Session Login
+# Privacy Policy — CakeLogin
 
 _Last updated: 2026-10-03_
 
-**Session Login** ("the extension") is a browser tool that lets you export, import,
+**CakeLogin** ("the extension") is a browser tool that lets you export, import,
 and apply session cookies so you can quickly sign in to ChatGPT, Canva, Claude,
 GitHub, Google (including Gemini and YouTube), Twitter/X, and Grok.
 
@@ -43,4 +43,4 @@ The extension does **not** sell, share, or transfer any user data to anyone.
 
 ## Contact
 
-Questions about this policy: https://t.me/PaydarServers
+Questions about this policy: open an issue on the project repository.

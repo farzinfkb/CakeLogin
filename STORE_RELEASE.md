@@ -47,7 +47,7 @@ extension does:
 2. **Third-party trademarks** ("ChatGPT", "Canva", "Claude", "GitHub") in the name,
    description, or icon. Nominative use ("works with ChatGPT") is usually acceptable,
    but the listing must **not imply endorsement or affiliation**. Keep the product
-   name generic (currently "Session Login" — good) and avoid using those logos in the
+   name generic (currently "CakeLogin" — good) and avoid using those logos in the
    icon.
 3. **Target sites' Terms of Service.** ChatGPT/OpenAI, Canva, etc. generally prohibit
    account/credential sharing. Even if Google approves the extension, distributing it
