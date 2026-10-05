@@ -1,4 +1,5 @@
 import type { PlatformConfig } from '../types';
+import { CHATGPT_COOKIES } from './chatgpt';
 
 /**
  * Platform registry — the single source of truth for supported services.
@@ -18,6 +19,8 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     domains: ['chatgpt.com'],
     url: 'https://chatgpt.com',
     apiLink: 'https://chatgpt.com/api/auth/session',
+    // The session token; may be chunked as `<name>.0`, `.1`, … (prefix-matched).
+    criticalCookies: [CHATGPT_COOKIES.sessionToken],
     accent: '#10a37f',
     accent2: '#0ea5a0',
   },

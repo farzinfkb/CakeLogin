@@ -3,6 +3,33 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.3.0] — 2026-10-06
+
+### Changed
+
+- **Rebranded to CakeLogin**: new logo, extension name, popup title (all
+  locales), npm package name, Firefox `gecko.id` (`cakelogin@cakelogin`) and
+  zip filenames. Removed the Telegram handle/links everywhere. Brand source
+  assets moved to `assets/brand/`.
+- Footer shows the Lion & Sun flag (`public/flag-iran.svg`); Google tab accent
+  is red (it's mostly used for YouTube).
+
+### Added
+
+- Per-platform `criticalCookies` from real sessions: ChatGPT
+  (`__Secure-next-auth.session-token`, prefix-matched for chunks), Google
+  (`SID`, `__Secure-1PSID`), Canva (`CUI`), Grok (`sso`, `sso-rw`).
+- Bundled Vazirmatn font now ships its `OFL.txt` license (`public/fonts/`).
+- Clear `fpiUnsupported` error on Firefox First-Party Isolation instead of a
+  misleading "rollback failed".
+
+### Fixed
+
+- Critical-cookie matching is prefix-aware (`name === n || name.startsWith(n + '.')`),
+  so a chunked ChatGPT token no longer trips a false `rollbackFailed`.
+- `ensurePermissions` now returns `false` (not `true`) when the permission
+  request throws — an honest failure instead of proceeding without access.
+
 ## [2.2.0] — 2026-10-04
 
 ### UI

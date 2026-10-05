@@ -10,6 +10,7 @@ import {
   domainMatches,
   isExpired,
   isValidCookieShape,
+  isFpiBlocking,
 } from './cookies';
 import {
   parseChatgptSession,
@@ -146,6 +147,15 @@ async function setChatgptCookies(session: ChatgptSession): Promise<boolean> {
   return critical && !!account && !!puid;
 }
 
+/** Match a cookie name against a critical name, allowing chunk suffixes (`<n>.0`). */
+function nameMatches(name: string, critical: string): boolean {
+  return name === critical || name.startsWith(critical + '.');
+}
+function someMatches(names: Iterable<string>, critical: string): boolean {
+  for (const name of names) if (nameMatches(name, critical)) return true;
+  return false;
+}
+
 /**
  * Roll back to the snapshot and pick the right error. A rollback only counts as
  * "failed" when a *critical* cookie could not be restored (an unimportant
@@ -155,9 +165,9 @@ async function setChatgptCookies(session: ChatgptSession): Promise<boolean> {
 async function rollback(cfg: PlatformConfig, snap: ExportedCookie[]): Promise<ApplyResponse> {
   const { failed, appliedNames } = await restoreCookies(cfg.domains, snap);
   const critical = cfg.criticalCookies ?? [];
-  const criticalInSnap = critical.filter((n) => snap.some((c) => c.name === n));
+  const criticalInSnap = critical.filter((n) => snap.some((c) => nameMatches(c.name, n)));
   const restoredOk =
-    critical.length > 0 ? criticalInSnap.every((n) => appliedNames.has(n)) : failed === 0;
+    critical.length > 0 ? criticalInSnap.every((n) => someMatches(appliedNames, n)) : failed === 0;
   return { ok: false, error: restoredOk ? 'applyFailed' : 'rollbackFailed' };
 }
 
@@ -165,12 +175,13 @@ async function rollback(cfg: PlatformConfig, snap: ExportedCookie[]): Promise<Ap
 function hasCritical(cfg: PlatformConfig, fresh: ExportedCookie[]): boolean {
   const critical = cfg.criticalCookies ?? [];
   if (critical.length === 0) return true; // no critical list -> can't tell, allow
-  return critical.some((n) => fresh.some((c) => c.name === n));
+  return critical.some((n) => fresh.some((c) => nameMatches(c.name, n)));
 }
 
 async function applyToken(cfg: PlatformConfig, session: unknown): Promise<ApplyResponse> {
   const parsed = parseChatgptSession(session);
   if (!parsed) return { ok: false, error: 'incomplete' };
+  if (await isFpiBlocking(cfg.domains[0])) return { ok: false, error: 'fpiUnsupported' };
 
   // Nothing destructive happens until inside the try.
   const snap = await snapshotCookies(cfg.domains);
@@ -209,6 +220,7 @@ async function applyCookies(
   // If we know the critical cookies and none are present, the export is from a
   // logged-out browser — refuse before wiping the user's current session.
   if (!hasCritical(cfg, fresh)) return { ok: false, error: 'incomplete' };
+  if (await isFpiBlocking(cfg.domains[0])) return { ok: false, error: 'fpiUnsupported' };
 
   const snap = await snapshotCookies(cfg.domains);
   try {
@@ -217,8 +229,10 @@ async function applyCookies(
     if (applied === 0) throw new Error('nothing applied');
 
     // Critical cookies present in the import must have been set.
-    const present = (cfg.criticalCookies ?? []).filter((n) => fresh.some((c) => c.name === n));
-    const missing = present.filter((n) => !appliedNames.has(n));
+    const present = (cfg.criticalCookies ?? []).filter((n) =>
+      fresh.some((c) => nameMatches(c.name, n)),
+    );
+    const missing = present.filter((n) => !someMatches(appliedNames, n));
     if (missing.length > 0) throw new Error('critical cookie failed: ' + missing.join(','));
 
     return { ok: true, applied, failed, expiredSkipped, mismatchedSkipped, invalidSkipped };

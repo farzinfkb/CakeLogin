@@ -23,6 +23,7 @@
   "errRollbackFailed": "应用失败，且无法完全恢复先前的会话。请手动登录。",
   "errVersionTooNew": "此导出由更新的版本创建。请更新扩展程序。",
   "errPermissionDenied": "访问此网站的权限被拒绝。请允许后继续。",
+  "errFpiUnsupported": "此浏览器启用了第一方隔离 (FPI)；启用时不支持应用会话。",
   "errWrongPlatformFor": "此会话属于 {s}，而非所选服务。",
   "confirmWipe": "这将注销此浏览器中所有当前的 {s} 账户。是否继续？",
   "confirmYes": "继续",

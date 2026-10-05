@@ -216,6 +216,40 @@ describe('applySession (cookie)', () => {
     const res = await applySession('github', PLATFORMS.github, 'not json');
     expect(res).toMatchObject({ ok: false, error: 'format' });
   });
+
+  it('refuses with fpiUnsupported under Firefox First-Party Isolation', async () => {
+    // getAll throws the FPI error -> no destructive work happens
+    getAllMock.mockRejectedValue(new Error('…firstPartyDomain attribute was not set'));
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [cookie({ name: 'user_session' })]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res).toMatchObject({ ok: false, error: 'fpiUnsupported' });
+    expect(removeMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('applySession (ChatGPT chunked token rollback)', () => {
+  it('counts a restored CHUNKED token cookie as the critical cookie (prefix match)', async () => {
+    // Snapshot holds a chunked critical cookie (…session-token.0).
+    getAllMock.mockResolvedValue([
+      {
+        ...cookie({ name: '__Secure-next-auth.session-token.0', domain: '.chatgpt.com' }),
+        firstPartyDomain: '',
+      },
+    ]);
+    // The NEW (unchunked) token set fails -> apply fails; restoring the chunk succeeds.
+    setMock.mockImplementation((d: { name: string }) =>
+      Promise.resolve(d.name === '__Secure-next-auth.session-token' ? null : { name: d.name }),
+    );
+    const payload = JSON.stringify(
+      makeTokenEnvelope('chatgpt', { sessionToken: 't', account: { id: 'a' }, user: { id: 'u' } }),
+    );
+    const res = await applySession('chatgpt', PLATFORMS.chatgpt, payload);
+    // Without prefix matching this would be a false rollbackFailed; with it, the
+    // restored `.0` chunk satisfies the critical cookie -> applyFailed.
+    expect(res).toMatchObject({ ok: false, error: 'applyFailed' });
+  });
 });
 
 describe('applySession (token / ChatGPT)', () => {

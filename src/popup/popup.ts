@@ -186,9 +186,11 @@ async function ensurePermissions(domains: string[]): Promise<boolean> {
   if (!browser.permissions?.request) return true;
   const origins = domains.map((d) => `*://*.${d}/*`);
   try {
+    // Already-granted host permissions resolve true without a prompt, so an
+    // exception here means a real failure — report it rather than pretending.
     return await browser.permissions.request({ origins });
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -222,6 +224,8 @@ function applyErrorMessage(res: Extract<ApplyResponse, { ok: false }>, t: Messag
       return t.errRollbackFailed;
     case 'versionTooNew':
       return t.errVersionTooNew;
+    case 'fpiUnsupported':
+      return t.errFpiUnsupported;
     default:
       return t.errCookie + (res.message ?? '');
   }

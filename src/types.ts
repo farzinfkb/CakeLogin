@@ -49,6 +49,7 @@ export interface Messages {
   errRollbackFailed: string;
   errVersionTooNew: string;
   errPermissionDenied: string;
+  errFpiUnsupported: string;
   /** Uses the `{s}` token for the detected service label. */
   errWrongPlatformFor: string;
   /** Uses the `{s}` token for the service label. */
@@ -111,6 +112,7 @@ export type ApplyError =
   | 'applyFailed'
   | 'rollbackFailed'
   | 'versionTooNew'
+  | 'fpiUnsupported'
   | 'generic';
 
 export type ExportResponse =

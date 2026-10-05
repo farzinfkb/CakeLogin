@@ -2,8 +2,8 @@
 // archiver (pure JS), so it works on Windows/macOS/Linux alike.
 //
 //   node scripts/zip.mjs [srcDir] [label]
-//   node scripts/zip.mjs                 -> dist/         -> session-login-<v>.zip
-//   node scripts/zip.mjs dist-firefox firefox -> session-login-firefox-<v>.zip
+//   node scripts/zip.mjs                 -> dist/         -> cakelogin-<v>.zip
+//   node scripts/zip.mjs dist-firefox firefox -> cakelogin-firefox-<v>.zip
 import { createWriteStream, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

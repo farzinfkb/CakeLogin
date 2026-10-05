@@ -85,6 +85,9 @@ AMO notes:
   consistent with this.
 - **Host permissions are optional on Firefox** and are requested at runtime the first
   time you Export/Apply for a service; approve the prompt for cookies to work.
+- **Bundled font license.** The Vazirmatn font ships under the SIL Open Font License;
+  its `OFL.txt` is bundled next to the fonts in `public/fonts/` (→ `dist/fonts/`), as the
+  license requires.
 - **Version bumps.** Neither store accepts a re-used version. Bump `package.json`
   (the manifest version is derived from it) before each submission; the release workflow
   enforces that the git tag matches.
