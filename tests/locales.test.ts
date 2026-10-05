@@ -37,6 +37,7 @@ const KEY_MAP = {
   errRollbackFailed: true,
   errVersionTooNew: true,
   errPermissionDenied: true,
+  errFpiUnsupported: true,
   errWrongPlatformFor: true,
   confirmWipe: true,
   confirmYes: true,
@@ -75,7 +76,7 @@ describe('locale files', () => {
       expect(messages.placeCookie).toContain('{s}');
       expect(messages.confirmWipe).toContain('{s}');
       expect(messages.errWrongPlatformFor).toContain('{s}');
-      for (const tok of ['{f}', '{e}', '{m}']) expect(messages.warnPartial).toContain(tok);
+      for (const tok of ['{f}', '{e}', '{m}', '{i}']) expect(messages.warnPartial).toContain(tok);
     }
   });
 });

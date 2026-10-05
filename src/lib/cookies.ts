@@ -95,6 +95,21 @@ export function isValidCookieShape(c: unknown): c is ExportedCookie {
   return true;
 }
 
+/**
+ * True when Firefox First-Party Isolation is blocking plain cookie calls.
+ * Under FPI, writing/removing cookies needs a firstPartyDomain we can't know
+ * for imported cookies, so apply is refused with a clear error instead of
+ * half-clearing and then failing the rollback.
+ */
+export async function isFpiBlocking(domain: string): Promise<boolean> {
+  try {
+    await browser.cookies.getAll({ domain });
+    return false;
+  } catch (err) {
+    return /firstPartyDomain/i.test((err as Error).message);
+  }
+}
+
 /** Get all cookies across several domains, de-duplicated. */
 export async function getCookiesForDomains(domains: string[]): Promise<Cookies.Cookie[]> {
   const all: Cookies.Cookie[] = [];
