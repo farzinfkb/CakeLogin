@@ -89,8 +89,11 @@ npm run format         # Prettier
 npm run typecheck      # tsc --noEmit (پروژه‌های browser + node)
 npm run check:readme   # بررسی هماهنگی README.md و README.fa.md
 npm run zip            # بسته‌بندی dist/ در session-login-<version>.zip
-npm run zip:firefox    # بسته‌بندی dist-firefox/ در session-login-firefox-<version>.zip
+npm run zip:firefox    # بسته‌بندی dist-firefox/ در cakelogin-firefox-<version>.zip
 ```
+
+تست‌های e2e پلی‌رایت روی بیلد **کرومیوم** اجرا می‌شوند؛ بیلد فایرفاکس در CI با
+`web-ext lint` بررسی می‌شود.
 
 **بارگذاری در Firefox:** `npm run build:firefox` را اجرا کنید، `about:debugging` →
 **This Firefox** → **Load Temporary Add-on** را باز کرده و `dist-firefox/manifest.json`

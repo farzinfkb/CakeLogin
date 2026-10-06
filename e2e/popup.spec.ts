@@ -129,3 +129,29 @@ test.describe('popup — apply/export error paths (full worker round-trip)', () 
     await expect(notice).toContainText('session');
   });
 });
+
+test.describe('popup — successful export (seeded session)', () => {
+  test('exports a versioned envelope when the critical cookie is present', async ({
+    page,
+    context,
+    extensionId,
+  }) => {
+    // Seed GitHub's critical cookie so export sees a "logged-in" session —
+    // no real login needed, exercising the full success path.
+    await context.addCookies([
+      { name: 'user_session', value: 'seed-value', url: 'https://github.com/' },
+    ]);
+
+    await openPopup(page, extensionId);
+    await page.locator('.platform-switcher label', { hasText: 'GitHub' }).click();
+    await page.locator('#exportBtn').click();
+
+    // No error notice; the textarea now holds a github-tagged envelope.
+    await expect(page.locator('#status')).toBeVisible();
+    const exported = await page.locator('#sessionInput').inputValue();
+    const envelope = JSON.parse(exported);
+    expect(envelope.platform).toBe('github');
+    expect(envelope.cookies.some((c: { name: string }) => c.name === 'user_session')).toBe(true);
+    await expect(page.locator('#notice')).toBeHidden();
+  });
+});

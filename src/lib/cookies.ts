@@ -86,6 +86,8 @@ export function normalizeCookie(c: ExportedCookie): ExportedCookie {
   const out: ExportedCookie = { ...c };
   if (out.sameSite === 'no_restriction') out.secure = true;
   if (out.name.startsWith('__Secure-')) out.secure = true;
+  // Partitioned (CHIPS) cookies must be Secure or the browser rejects them.
+  if (out.partitionKey) out.secure = true;
   if (out.name.startsWith('__Host-')) {
     out.secure = true;
     out.path = '/';
@@ -200,12 +202,20 @@ export async function clearCookies(domains: string[]): Promise<void> {
       name: cookie.name,
       storeId: cookie.storeId,
     };
-    // A partitioned cookie is only removed when its key is supplied.
     if (cookie.partitionKey) {
+      // A partitioned cookie is only removed when its key is supplied. Partition
+      // support varies by browser/version, so a failed partitioned remove is
+      // best-effort — it must not abort the whole apply into a rollback.
       (details as Cookies.RemoveDetailsType & { partitionKey: CookiePartitionKey }).partitionKey =
         cookie.partitionKey;
+      try {
+        await browser.cookies.remove(details);
+      } catch {
+        /* best-effort: leave the stale partitioned cookie rather than failing */
+      }
+    } else {
+      await browser.cookies.remove(details);
     }
-    await browser.cookies.remove(details);
   }
 }
 

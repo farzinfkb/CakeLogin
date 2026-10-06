@@ -364,6 +364,32 @@ describe('CHIPS (partitioned cookies)', () => {
     expect(removedWithKey).toBe(true);
   });
 
+  it('clearCookies tolerates a failing partitioned remove', async () => {
+    getAllMock.mockImplementation((d: { partitionKey?: unknown }) =>
+      Promise.resolve(
+        d.partitionKey
+          ? [cookie({ name: 'p', domain: '.chatgpt.com', partitionKey: partition })]
+          : [cookie({ name: 'u', domain: '.chatgpt.com' })],
+      ),
+    );
+    removeMock.mockImplementation((d: { partitionKey?: unknown }) =>
+      d.partitionKey ? Promise.reject(new Error('unsupported')) : Promise.resolve(),
+    );
+    // The partitioned remove rejects, but clearCookies must still resolve.
+    await expect(clearCookies(['chatgpt.com'])).resolves.toBeUndefined();
+  });
+
+  it('normalizeCookie forces Secure on a partitioned cookie', () => {
+    const out = normalizeCookie({
+      name: 'p',
+      value: 'v',
+      domain: '.x.com',
+      secure: false,
+      partitionKey: partition,
+    } as ExportedCookie);
+    expect(out.secure).toBe(true);
+  });
+
   it('isValidCookieShape accepts a valid partitionKey and rejects a malformed one', () => {
     const base = { name: 'a', value: 'v', domain: '.x.com' };
     expect(isValidCookieShape({ ...base, partitionKey: partition })).toBe(true);

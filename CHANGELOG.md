@@ -27,8 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   real Chromium profile and drives the popup — service list, API-link
   visibility, theme toggle + persistence, language switch (RTL, localised text
   and aria-labels) + persistence, and the empty / malformed-JSON / logged-out
-  error paths (a full popup → worker → strategies round-trip). Runs in CI as a
-  separate `e2e` job.
+  error paths (a full popup → worker → strategies round-trip) and a successful
+  export seeded with `context.addCookies`. Runs in CI as a separate `e2e` job
+  (Chromium build; the Firefox build is covered by `web-ext lint`).
 
 ### Added
 
@@ -52,7 +53,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **CHIPS / partitioned cookies** round-trip: first-party partitioned cookies
   are read, exported, cleared and re-applied with their `partitionKey`, instead
   of being invisible to a plain `getAll` and left behind. Degrades gracefully on
-  browsers without partition support.
+  browsers without partition support — a partitioned cookie is forced `Secure`
+  (Chrome rejects it otherwise), and a failed partitioned `remove` is best-effort
+  so it can't abort an apply into a rollback.
 - ChatGPT apply preserves the Cloudflare cookies (`cf_clearance`, `__cf_bm`).
 - Stricter cookie validation (rejects NaN/negative/∞ `expirationDate` and
   non-boolean flags); `minimum_chrome_version` set; host permissions are
