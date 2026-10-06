@@ -71,6 +71,19 @@ export type Theme = 'light' | 'dark';
 
 export type SameSite = 'no_restriction' | 'lax' | 'strict' | 'unspecified';
 
+/**
+ * CHIPS partition key — Cookies Having Independent Partitioned State. A cookie
+ * set with the `Partitioned` attribute is scoped to a top-level site, so it
+ * must be read, written and removed with its key or it's invisible.
+ * `@types/webextension-polyfill` doesn't model this yet, so we carry our own.
+ */
+export interface CookiePartitionKey {
+  /** The top-level site the cookie is partitioned under, e.g. "https://chatgpt.com". */
+  topLevelSite?: string;
+  /** Chrome ≥ 123: whether a cross-site ancestor is present in the frame chain. */
+  hasCrossSiteAncestor?: boolean;
+}
+
 /** Plain serialisable cookie used for export/import. */
 export interface ExportedCookie {
   domain: string;
@@ -84,6 +97,8 @@ export interface ExportedCookie {
   session: boolean;
   storeId: string;
   value: string;
+  /** Present only for partitioned (CHIPS) cookies. */
+  partitionKey?: CookiePartitionKey | null;
 }
 
 // ---- versioned export envelope ----

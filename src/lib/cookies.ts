@@ -1,16 +1,30 @@
 import browser from 'webextension-polyfill';
 import type { Cookies } from 'webextension-polyfill';
-import type { ExportedCookie, SameSite } from '../types';
+import type { ExportedCookie, SameSite, CookiePartitionKey } from '../types';
 
-/** Unique key for a cookie across name/domain/path/store. */
-function cookieKey(c: Pick<Cookies.Cookie, 'name' | 'domain' | 'path' | 'storeId'>): string {
-  return `${c.name}|${c.domain}|${c.path}|${c.storeId}`;
+/**
+ * The polyfill types predate CHIPS, so model the extra `partitionKey` field
+ * here and cast at the `browser.cookies.*` boundary.
+ */
+type BrowserCookie = Cookies.Cookie & { partitionKey?: CookiePartitionKey | null };
+
+/** Stable string for a partition key, so it can take part in dedupe keys. */
+function partitionKeyStr(pk?: CookiePartitionKey | null): string {
+  if (!pk) return '';
+  return `${pk.topLevelSite ?? ''}#${pk.hasCrossSiteAncestor ?? ''}`;
+}
+
+type KeyShape = Pick<Cookies.Cookie, 'name' | 'domain' | 'path' | 'storeId'> & {
+  partitionKey?: CookiePartitionKey | null;
+};
+
+/** Unique key for a cookie across name/domain/path/store/partition. */
+function cookieKey(c: KeyShape): string {
+  return `${c.name}|${c.domain}|${c.path}|${c.storeId}|${partitionKeyStr(c.partitionKey)}`;
 }
 
 /** Remove duplicate cookies (pure). */
-export function dedupeCookies<
-  T extends Pick<Cookies.Cookie, 'name' | 'domain' | 'path' | 'storeId'>,
->(cookies: T[]): T[] {
+export function dedupeCookies<T extends KeyShape>(cookies: T[]): T[] {
   const seen = new Set<string>();
   const out: T[] = [];
   for (const c of cookies) {
@@ -23,20 +37,25 @@ export function dedupeCookies<
 }
 
 /** Convert browser cookies into the plain export shape (pure). */
-export function formatCookies(cookies: Cookies.Cookie[]): ExportedCookie[] {
-  return cookies.map((c) => ({
-    domain: c.domain,
-    expirationDate: c.expirationDate,
-    hostOnly: c.hostOnly,
-    httpOnly: c.httpOnly,
-    name: c.name,
-    path: c.path,
-    sameSite: c.sameSite as SameSite,
-    secure: c.secure,
-    session: c.session,
-    storeId: c.storeId,
-    value: c.value,
-  }));
+export function formatCookies(cookies: BrowserCookie[]): ExportedCookie[] {
+  return cookies.map((c) => {
+    const out: ExportedCookie = {
+      domain: c.domain,
+      expirationDate: c.expirationDate,
+      hostOnly: c.hostOnly,
+      httpOnly: c.httpOnly,
+      name: c.name,
+      path: c.path,
+      sameSite: c.sameSite as SameSite,
+      secure: c.secure,
+      session: c.session,
+      storeId: c.storeId,
+      value: c.value,
+    };
+    // Preserve the CHIPS partition so partitioned cookies round-trip.
+    if (c.partitionKey) out.partitionKey = c.partitionKey;
+    return out;
+  });
 }
 
 /** Build the URL used to address a cookie, stripping a leading dot. */
@@ -101,6 +120,14 @@ export function isValidCookieShape(c: unknown): c is ExportedCookie {
     if (o[flag] !== undefined && typeof o[flag] !== 'boolean') return false;
   }
   if (o.storeId !== undefined && typeof o.storeId !== 'string') return false;
+  // Partition key (CHIPS), when present, must be a well-formed object.
+  if (o.partitionKey != null) {
+    if (typeof o.partitionKey !== 'object') return false;
+    const pk = o.partitionKey as Record<string, unknown>;
+    if (pk.topLevelSite !== undefined && typeof pk.topLevelSite !== 'string') return false;
+    if (pk.hasCrossSiteAncestor !== undefined && typeof pk.hasCrossSiteAncestor !== 'boolean')
+      return false;
+  }
   return true;
 }
 
@@ -119,23 +146,42 @@ export async function isFpiBlocking(domain: string): Promise<boolean> {
   }
 }
 
+/**
+ * Also fetch cookies partitioned (CHIPS) under this domain's own top-level
+ * site — those are invisible to a plain `getAll`. Best-effort: a browser that
+ * doesn't support `partitionKey` just returns nothing / throws, which we ignore.
+ */
+async function getPartitionedCookies(domain: string): Promise<BrowserCookie[]> {
+  const base = domain.startsWith('.') ? domain.substring(1) : domain;
+  try {
+    const cookies = await browser.cookies.getAll({
+      domain,
+      partitionKey: { topLevelSite: 'https://' + base },
+    } as Cookies.GetAllDetailsType);
+    return cookies as BrowserCookie[];
+  } catch {
+    return [];
+  }
+}
+
 /** Get all cookies across several domains, de-duplicated. */
-export async function getCookiesForDomains(domains: string[]): Promise<Cookies.Cookie[]> {
-  const all: Cookies.Cookie[] = [];
+export async function getCookiesForDomains(domains: string[]): Promise<BrowserCookie[]> {
+  const all: BrowserCookie[] = [];
   for (const domain of domains) {
-    let cookies: Cookies.Cookie[];
+    let cookies: BrowserCookie[];
     try {
-      cookies = await browser.cookies.getAll({ domain });
+      cookies = (await browser.cookies.getAll({ domain })) as BrowserCookie[];
     } catch (err) {
       // Only retry the specific Firefox First-Party Isolation failure — don't
       // swallow unrelated errors (which would hide the real cause on Chrome).
       if (!/firstPartyDomain/i.test((err as Error).message)) throw err;
-      cookies = await browser.cookies.getAll({
+      cookies = (await browser.cookies.getAll({
         domain,
         firstPartyDomain: null,
-      } as Cookies.GetAllDetailsType);
+      } as Cookies.GetAllDetailsType)) as BrowserCookie[];
     }
     all.push(...cookies);
+    all.push(...(await getPartitionedCookies(domain)));
   }
   return dedupeCookies(all);
 }
@@ -149,11 +195,17 @@ export async function snapshotCookies(domains: string[]): Promise<ExportedCookie
 export async function clearCookies(domains: string[]): Promise<void> {
   const cookies = await getCookiesForDomains(domains);
   for (const cookie of cookies) {
-    await browser.cookies.remove({
+    const details: Cookies.RemoveDetailsType = {
       url: cookieUrl(cookie.domain, cookie.path),
       name: cookie.name,
       storeId: cookie.storeId,
-    });
+    };
+    // A partitioned cookie is only removed when its key is supplied.
+    if (cookie.partitionKey) {
+      (details as Cookies.RemoveDetailsType & { partitionKey: CookiePartitionKey }).partitionKey =
+        cookie.partitionKey;
+    }
+    await browser.cookies.remove(details);
   }
 }
 
@@ -203,6 +255,11 @@ function toSetDetails(
   // that case drop it and fall back to the default store.
   if (cookie.storeId && (validStoreIds == null || validStoreIds.has(cookie.storeId))) {
     details.storeId = cookie.storeId;
+  }
+  // Re-create a partitioned (CHIPS) cookie in the same partition.
+  if (cookie.partitionKey) {
+    (details as Cookies.SetDetailsType & { partitionKey: CookiePartitionKey }).partitionKey =
+      cookie.partitionKey;
   }
   return details;
 }

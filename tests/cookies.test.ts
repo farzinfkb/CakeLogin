@@ -26,13 +26,14 @@ import {
   cookieUrl,
   applyCookieArray,
   getCookiesForDomains,
+  clearCookies,
   domainMatches,
   isExpired,
   normalizeCookie,
   isValidCookieShape,
 } from '../src/lib/cookies';
 
-function cookie(partial: Partial<Cookies.Cookie>): Cookies.Cookie {
+function cookie(partial: Partial<Cookies.Cookie> & { partitionKey?: unknown }): Cookies.Cookie {
   return {
     name: 'n',
     value: 'v',
@@ -96,16 +97,52 @@ describe('formatCookies', () => {
 });
 
 describe('getCookiesForDomains', () => {
-  it('queries every domain and de-duplicates', async () => {
-    getAllMock
-      .mockResolvedValueOnce([cookie({ name: 'a', domain: '.google.com' })])
-      .mockResolvedValueOnce([
+  it('queries every domain (unpartitioned + partitioned) and de-duplicates', async () => {
+    getAllMock.mockImplementation((d: { domain: string; partitionKey?: unknown }) => {
+      if (d.partitionKey) return Promise.resolve([]); // no partitioned cookies here
+      if (d.domain === 'google.com')
+        return Promise.resolve([cookie({ name: 'a', domain: '.google.com' })]);
+      return Promise.resolve([
         cookie({ name: 'a', domain: '.google.com' }),
         cookie({ name: 'b', domain: '.youtube.com' }),
       ]);
+    });
     const result = await getCookiesForDomains(['google.com', 'youtube.com']);
-    expect(getAllMock).toHaveBeenCalledTimes(2);
+    // 2 domains × (unpartitioned + first-party partitioned) = 4 queries.
+    expect(getAllMock).toHaveBeenCalledTimes(4);
     expect(result).toHaveLength(2);
+  });
+
+  it('includes first-party partitioned (CHIPS) cookies', async () => {
+    getAllMock.mockImplementation((d: { partitionKey?: unknown }) =>
+      Promise.resolve(
+        d.partitionKey
+          ? [
+              cookie({
+                name: 'p',
+                domain: '.chatgpt.com',
+                partitionKey: { topLevelSite: 'https://chatgpt.com' },
+              }),
+            ]
+          : [cookie({ name: 'u', domain: '.chatgpt.com' })],
+      ),
+    );
+    const result = await getCookiesForDomains(['chatgpt.com']);
+    expect(result).toHaveLength(2);
+    expect(result.find((c) => c.name === 'p')?.partitionKey).toMatchObject({
+      topLevelSite: 'https://chatgpt.com',
+    });
+  });
+
+  it('ignores a browser that rejects the partitioned query', async () => {
+    getAllMock.mockImplementation((d: { partitionKey?: unknown }) =>
+      d.partitionKey
+        ? Promise.reject(new Error('partitionKey not supported'))
+        : Promise.resolve([cookie({ name: 'u', domain: '.chatgpt.com' })]),
+    );
+    const result = await getCookiesForDomains(['chatgpt.com']);
+    expect(result).toHaveLength(1);
+    expect(result[0].name).toBe('u');
   });
 });
 
@@ -265,5 +302,74 @@ describe('applyCookieArray storeId passthrough', () => {
     await applyCookieArray([{ ...c, storeId: '0' }]);
     const arg = setMock.mock.calls[0][0];
     expect('storeId' in arg).toBe(false); // fell back to the default store
+  });
+});
+
+describe('CHIPS (partitioned cookies)', () => {
+  const partition = { topLevelSite: 'https://chatgpt.com' };
+
+  it('formatCookies preserves the partitionKey', () => {
+    const [out] = formatCookies([cookie({ name: 'p', partitionKey: partition })]);
+    expect(out.partitionKey).toMatchObject(partition);
+  });
+
+  it('formatCookies omits partitionKey for unpartitioned cookies', () => {
+    const [out] = formatCookies([cookie({ name: 'u' })]);
+    expect('partitionKey' in out).toBe(false);
+  });
+
+  it('dedupe keeps a partitioned and unpartitioned cookie of the same name', () => {
+    const list = [cookie({ name: 'a' }), cookie({ name: 'a', partitionKey: partition })];
+    expect(dedupeCookies(list)).toHaveLength(2);
+  });
+
+  it('dedupe collapses two cookies in the same partition', () => {
+    const list = [
+      cookie({ name: 'a', partitionKey: partition }),
+      cookie({ name: 'a', partitionKey: partition }),
+    ];
+    expect(dedupeCookies(list)).toHaveLength(1);
+  });
+
+  it('forwards partitionKey to cookies.set on apply', async () => {
+    const c = {
+      name: 'p',
+      value: 'v',
+      domain: '.chatgpt.com',
+      path: '/',
+      secure: true,
+      httpOnly: false,
+      sameSite: 'lax',
+      session: false,
+      hostOnly: false,
+      storeId: '0',
+      partitionKey: partition,
+    } as ExportedCookie;
+    await applyCookieArray([c]);
+    expect(setMock.mock.calls[0][0]).toMatchObject({ partitionKey: partition });
+  });
+
+  it('clearCookies removes a partitioned cookie with its key', async () => {
+    getAllMock.mockImplementation((d: { partitionKey?: unknown }) =>
+      Promise.resolve(
+        d.partitionKey
+          ? [cookie({ name: 'p', domain: '.chatgpt.com', partitionKey: partition })]
+          : [],
+      ),
+    );
+    await clearCookies(['chatgpt.com']);
+    const removedWithKey = removeMock.mock.calls
+      .map((c) => c[0] as { partitionKey?: { topLevelSite?: string } })
+      .some((r) => r.partitionKey?.topLevelSite === 'https://chatgpt.com');
+    expect(removedWithKey).toBe(true);
+  });
+
+  it('isValidCookieShape accepts a valid partitionKey and rejects a malformed one', () => {
+    const base = { name: 'a', value: 'v', domain: '.x.com' };
+    expect(isValidCookieShape({ ...base, partitionKey: partition })).toBe(true);
+    expect(isValidCookieShape({ ...base, partitionKey: { topLevelSite: 5 } })).toBe(false);
+    expect(isValidCookieShape({ ...base, partitionKey: { hasCrossSiteAncestor: 'yes' } })).toBe(
+      false,
+    );
   });
 });

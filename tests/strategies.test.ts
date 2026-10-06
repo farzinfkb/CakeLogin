@@ -235,6 +235,22 @@ describe('applySession (cookie)', () => {
   });
 });
 
+describe('applySession (cookie) — CHIPS', () => {
+  it('re-applies a partitioned cookie with its partitionKey', async () => {
+    const partition = { topLevelSite: 'https://github.com' };
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [
+        cookie({ name: 'user_session' }),
+        cookie({ name: '__Host-part', partitionKey: partition }),
+      ]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res.ok).toBe(true);
+    const partSet = setMock.mock.calls.find((c) => c[0].name === '__Host-part')?.[0];
+    expect(partSet).toMatchObject({ partitionKey: partition });
+  });
+});
+
 describe('applySession (cookie) — Cloudflare preservation', () => {
   it("re-applies the browser's local Cloudflare cookie after clearing", async () => {
     getAllMock.mockResolvedValue([

@@ -203,9 +203,10 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
 
 ## Limitations
 
-- **Partitioned cookies (CHIPS)** and HttpOnly cookies set with special
-  partition keys may not be returned by the standard cookie APIs, so an export
-  can be incomplete for sites that use them.
+- **Partitioned cookies (CHIPS):** first-party partitioned cookies (keyed to
+  the service's own top-level site) are exported and re-applied with their
+  partition key. Cookies partitioned under a _different_ top-level site (a
+  third-party embed) aren't enumerated, so an export can still miss those.
 - **Device-bound sessions** (e.g. Google's DBSC and similar hardware/device
   binding) tie a session to the original device, so transferring cookies alone
   may not always produce a working login on another device.
@@ -215,8 +216,9 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
   clear message while FPI is enabled (cookie writes need a partition key we
   can't infer); exporting still works.
 - **Apply replaces the current session** for that service: its cookies are
-  cleared first, then the imported ones are written. For ChatGPT the Cloudflare
-  cookies (`cf_clearance`, `__cf_bm`) are preserved to avoid a challenge.
+  cleared first, then the imported ones are written. The browser's local
+  Cloudflare cookies (`cf_clearance`, `__cf_bm`) are preserved for every
+  Cloudflare-fronted service to avoid a challenge.
 - **An export is full account access** — treat the exported text like a
   password. It is copied to your clipboard; clear the clipboard when done.
 - **Incognito (Chrome):** the extension uses `incognito: "split"`, so you must
