@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - The popup's styles moved out of the inline `<style>` block into a dedicated
   `src/popup/popup.css` (bundled by Vite), shrinking `popup.html` from ~650 to
   ~90 lines — easier to maintain and allows a stricter CSP later.
+- Accessibility labels are now localised: the logo/flag `alt` text and the
+  theme-toggle, language, service and session-data `aria-label`s follow the
+  selected language (new `aria*` keys in all five locales) instead of being
+  English-only.
 
 ### Added
 
