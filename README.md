@@ -91,6 +91,9 @@ npm run zip            # package dist/ into cakelogin-<version>.zip
 npm run zip:firefox    # package dist-firefox/ into cakelogin-firefox-<version>.zip
 ```
 
+The Playwright e2e suite runs against the **Chromium** build; the Firefox build
+is validated in CI with `web-ext lint`.
+
 **Load in Firefox:** run `npm run build:firefox`, open `about:debugging` →
 **This Firefox** → **Load Temporary Add-on**, and pick `dist-firefox/manifest.json`.
 
