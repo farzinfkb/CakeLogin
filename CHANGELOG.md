@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   assets moved to `assets/brand/`.
 - Footer shows the Lion & Sun flag (`public/flag-iran.svg`); Google tab accent
   is red (it's mostly used for YouTube).
+- The popup's styles moved out of the inline `<style>` block into a dedicated
+  `src/popup/popup.css` (bundled by Vite), shrinking `popup.html` from ~650 to
+  ~90 lines — easier to maintain and allows a stricter CSP later.
 
 ### Added
 
