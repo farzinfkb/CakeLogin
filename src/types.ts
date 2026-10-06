@@ -37,6 +37,13 @@ export interface Messages {
   /** Persistent security reminder shown under the actions. */
   secWarn: string;
   footer: string;
+  /** Accessibility labels (aria-label / alt) — not visible, read by screen readers. */
+  ariaLogo: string;
+  ariaTheme: string;
+  ariaLang: string;
+  ariaService: string;
+  ariaSession: string;
+  ariaFlag: string;
   errEmpty: string;
   errFormat: string;
   errIncomplete: string;

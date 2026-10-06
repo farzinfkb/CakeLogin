@@ -97,6 +97,15 @@ function applyLanguage(lang: Lang): void {
   $('exportBtn').textContent = t.exportBtn;
   $('t-secwarn').textContent = t.secWarn;
   $('t-footer').textContent = t.footer;
+
+  // Accessibility labels (not visible — read by screen readers).
+  $('logoImg').setAttribute('alt', t.ariaLogo);
+  $('flagImg').setAttribute('alt', t.ariaFlag);
+  $('themeToggle').setAttribute('aria-label', t.ariaTheme);
+  $('langSelect').setAttribute('aria-label', t.ariaLang);
+  $('platformSwitcher').setAttribute('aria-label', t.ariaService);
+  $('sessionInput').setAttribute('aria-label', t.ariaSession);
+
   updateUIForPlatform();
 }
 
