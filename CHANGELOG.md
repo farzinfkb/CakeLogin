@@ -49,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   becoming unhandled rejections.
 - Cookies keep their **store** (`storeId`) on import, so Firefox containers /
   incognito are no longer merged into the default store.
+- **CHIPS / partitioned cookies** round-trip: first-party partitioned cookies
+  are read, exported, cleared and re-applied with their `partitionKey`, instead
+  of being invisible to a plain `getAll` and left behind. Degrades gracefully on
+  browsers without partition support.
 - ChatGPT apply preserves the Cloudflare cookies (`cf_clearance`, `__cf_bm`).
 - Stricter cookie validation (rejects NaN/negative/∞ `expirationDate` and
   non-boolean flags); `minimum_chrome_version` set; host permissions are
