@@ -82,6 +82,7 @@ npm run dev            # Vite dev server with HMR (load dist/ once, then it relo
 npm run build          # production build (Chromium) -> dist/
 npm run build:firefox  # Firefox build -> dist-firefox/
 npm test               # run unit tests (Vitest)
+npm run test:e2e       # build + Playwright e2e (loads dist/ into Chromium)
 npm run lint           # ESLint
 npm run format         # Prettier
 npm run typecheck      # tsc --noEmit (browser + node projects)
@@ -192,6 +193,7 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
 │   ├── locales/              # en/fa/zh/ru/ar JSON message files
 │   └── types.ts              # shared types & message contracts
 ├── tests/                    # Vitest unit tests (pure logic)
+├── e2e/                      # Playwright e2e (loads the built extension)
 ├── public/icons/             # 16/32/48/128 icons
 ├── dist/                     # build output (load this as unpacked)
 ├── PRIVACY.md                # Privacy policy

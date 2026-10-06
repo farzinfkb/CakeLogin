@@ -83,6 +83,7 @@ npm run dev            # سرور توسعه Vite با HMR
 npm run build          # بیلد production (Chromium) در dist/
 npm run build:firefox  # بیلد Firefox در dist-firefox/
 npm test               # تست‌های واحد (Vitest)
+npm run test:e2e       # ساخت + تست e2e پلی‌رایت (بارگذاری dist/ در کرومیوم)
 npm run lint           # ESLint
 npm run format         # Prettier
 npm run typecheck      # tsc --noEmit (پروژه‌های browser + node)
@@ -193,6 +194,7 @@ myservice: {
 │   ├── locales/              # فایل‌های پیام en/fa/zh/ru/ar
 │   └── types.ts              # تایپ‌ها و قراردادهای پیام
 ├── tests/                    # تست‌های واحد Vitest
+├── e2e/                      # تست e2e پلی‌رایت (اکستنشن ساخته‌شده را بار می‌کند)
 ├── public/icons/             # آیکون‌های ۱۶/۳۲/۴۸/۱۲۸
 ├── dist/                     # خروجی بیلد (همین را unpacked بارگذاری کنید)
 ├── PRIVACY.md                # سیاست حریم خصوصی

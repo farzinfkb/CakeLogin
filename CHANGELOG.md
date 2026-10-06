@@ -21,6 +21,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   selected language (new `aria*` keys in all five locales) instead of being
   English-only.
 
+### Testing
+
+- **Playwright e2e** (`npm run test:e2e`): loads the built extension into a
+  real Chromium profile and drives the popup — service list, API-link
+  visibility, theme toggle + persistence, language switch (RTL, localised text
+  and aria-labels) + persistence, and the empty / malformed-JSON / logged-out
+  error paths (a full popup → worker → strategies round-trip). Runs in CI as a
+  separate `e2e` job.
+
 ### Added
 
 - Per-platform `criticalCookies` from real sessions: ChatGPT

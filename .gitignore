@@ -8,3 +8,6 @@ coverage/
 .env.*
 *.zip
 stats.html
+test-results/
+playwright-report/
+.playwright/
