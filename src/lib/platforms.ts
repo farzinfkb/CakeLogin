@@ -102,9 +102,20 @@ export function getPlatform(id: string): PlatformConfig | undefined {
   return Object.hasOwn(PLATFORMS, id) ? PLATFORMS[id] : undefined;
 }
 
+/**
+ * Host-permission / match patterns for a set of cookie domains (HTTPS only).
+ * The single source of truth for `host_permissions`, tab matching and the
+ * Firefox on-demand `permissions.request` — they must all use the *same*
+ * pattern, or a requested origin falls outside `host_permissions` and the
+ * request is rejected.
+ */
+export function hostPatterns(domains: string[]): string[] {
+  return domains.map((d) => `https://*.${d}/*`);
+}
+
 /** Tab match patterns for every domain a platform owns (https only). */
 export function tabMatchesFor(cfg: PlatformConfig): string[] {
-  return cfg.domains.map((d) => `https://*.${d}/*`);
+  return hostPatterns(cfg.domains);
 }
 
 /** All unique cookie domains across every platform. */

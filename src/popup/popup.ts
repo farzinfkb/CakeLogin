@@ -1,5 +1,5 @@
 import browser from 'webextension-polyfill';
-import { PLATFORMS, PLATFORM_ORDER, getPlatform } from '../lib/platforms';
+import { PLATFORMS, PLATFORM_ORDER, getPlatform, hostPatterns } from '../lib/platforms';
 import { getMessages, isLang, DEFAULT_LANG, LANG_OPTIONS } from '../lib/i18n';
 import type { Lang, Theme, Messages, WorkerRequest, ExportResponse, ApplyResponse } from '../types';
 
@@ -189,7 +189,10 @@ function showConfirm(text: string): Promise<boolean> {
  */
 async function ensurePermissions(domains: string[]): Promise<boolean> {
   if (!browser.permissions?.request) return true;
-  const origins = domains.map((d) => `*://*.${d}/*`);
+  // Must be the exact pattern declared in `host_permissions` (HTTPS-only) — a
+  // broader `*://` origin isn't covered there, so Chrome rejects the request
+  // and every Export/Apply would fail with "permission denied".
+  const origins = hostPatterns(domains);
   try {
     // Already-granted host permissions resolve true without a prompt, so an
     // exception here means a real failure — report it rather than pretending.

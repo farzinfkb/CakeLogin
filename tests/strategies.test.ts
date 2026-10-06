@@ -235,6 +235,37 @@ describe('applySession (cookie)', () => {
   });
 });
 
+describe('applySession (cookie) — Cloudflare preservation', () => {
+  it("re-applies the browser's local Cloudflare cookie after clearing", async () => {
+    getAllMock.mockResolvedValue([
+      { ...cookie({ name: 'cf_clearance', value: 'LOCAL' }), firstPartyDomain: '' },
+    ]);
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [cookie({ name: 'user_session' })]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res.ok).toBe(true);
+    const cf = setMock.mock.calls.find((c) => c[0].name === 'cf_clearance')?.[0];
+    expect(cf).toMatchObject({ name: 'cf_clearance', value: 'LOCAL' });
+  });
+
+  it("does not let an import's Cloudflare cookie overwrite the local one", async () => {
+    getAllMock.mockResolvedValue([
+      { ...cookie({ name: 'cf_clearance', value: 'LOCAL' }), firstPartyDomain: '' },
+    ]);
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [
+        cookie({ name: 'user_session' }),
+        cookie({ name: 'cf_clearance', value: 'FOREIGN' }),
+      ]),
+    );
+    await applySession('github', PLATFORMS.github, payload);
+    const cfSets = setMock.mock.calls.filter((c) => c[0].name === 'cf_clearance');
+    // Only the local value is ever written; the foreign one is dropped.
+    expect(cfSets.every((c) => c[0].value === 'LOCAL')).toBe(true);
+  });
+});
+
 describe('applySession (ChatGPT chunked token rollback)', () => {
   it('counts a restored CHUNKED token cookie as the critical cookie (prefix match)', async () => {
     // Snapshot holds a chunked critical cookie (…session-token.0).
