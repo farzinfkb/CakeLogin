@@ -37,5 +37,12 @@ export default tseslint.config(
       globals: { ...globals.node },
     },
   },
+  // Playwright e2e: Node driver code, with browser globals for page.evaluate().
+  {
+    files: ['e2e/**/*.ts'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
   prettier,
 );
