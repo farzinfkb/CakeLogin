@@ -1,9 +1,9 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 import pkg from './package.json';
-import { allDomains } from './src/lib/platforms';
+import { allDomains, hostPatterns } from './src/lib/platforms';
 
 // https only — these sites are HTTPS and cookies are addressed over https.
-const hostPermissions = allDomains().map((d) => `https://*.${d}/*`);
+const hostPermissions = hostPatterns(allDomains());
 
 export default defineManifest({
   manifest_version: 3,

@@ -42,6 +42,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Permission denied on Chrome**: `ensurePermissions` requested a `*://`
+  origin that isn't covered by the HTTPS-only `host_permissions`, so Chrome
+  rejected it and every Export/Apply failed. It now requests the exact
+  `https://*.<domain>/*` pattern via a shared `hostPatterns` helper (the single
+  source of truth for `host_permissions`, tab matching and the request).
+- **Cross-browser import**: a `storeId` from another browser (Chrome's `"0"`
+  vs Firefox's `firefox-default`) made every `cookies.set` fail and roll back.
+  Unknown store ids are now dropped (via `getAllCookieStores`) so the cookie
+  lands in the default store; a store that exists here is still preserved.
+- Cloudflare cookies (`cf_clearance`, `__cf_bm`) are now preserved for **every**
+  platform behind Cloudflare (Claude, Grok, Canva…), not just ChatGPT, and an
+  import's foreign Cloudflare cookies no longer overwrite this browser's local
+  ones.
 - Critical-cookie matching is prefix-aware (`name === n || name.startsWith(n + '.')`),
   so a chunked ChatGPT token no longer trips a false `rollbackFailed`.
 - `ensurePermissions` now returns `false` (not `true`) when the permission

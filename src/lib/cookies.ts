@@ -167,7 +167,25 @@ export async function setCookie(details: Cookies.SetDetailsType): Promise<Cookie
   }
 }
 
-function toSetDetails(cookie: ExportedCookie): Cookies.SetDetailsType {
+/**
+ * The cookie-store ids that exist in THIS browser, or `null` if they couldn't
+ * be determined (then we keep whatever storeId the cookie carries). Chrome uses
+ * `"0"`/`"1"`; Firefox uses `firefox-default` / `firefox-container-N` — so a
+ * store id from an export taken in another browser is meaningless here.
+ */
+export async function getValidStoreIds(): Promise<Set<string> | null> {
+  try {
+    const stores = await browser.cookies.getAllCookieStores();
+    return new Set(stores.map((s) => s.id));
+  } catch {
+    return null;
+  }
+}
+
+function toSetDetails(
+  cookie: ExportedCookie,
+  validStoreIds?: Set<string> | null,
+): Cookies.SetDetailsType {
   const details: Cookies.SetDetailsType = {
     url: cookieUrl(cookie.domain, cookie.path),
     name: cookie.name,
@@ -179,9 +197,13 @@ function toSetDetails(cookie: ExportedCookie): Cookies.SetDetailsType {
   if (cookie.sameSite != null) details.sameSite = cookie.sameSite;
   if (!cookie.hostOnly && cookie.domain) details.domain = cookie.domain;
   if (!cookie.session && cookie.expirationDate) details.expirationDate = cookie.expirationDate;
-  // Preserve the cookie's store (Firefox containers / incognito) instead of
-  // always writing to the default store.
-  if (cookie.storeId) details.storeId = cookie.storeId;
+  // Preserve the cookie's store (Firefox containers / incognito) — but only if
+  // that store actually exists in this browser. A Chrome export's `"0"` is not
+  // a valid Firefox store id, so forwarding it would make every `set` fail; in
+  // that case drop it and fall back to the default store.
+  if (cookie.storeId && (validStoreIds == null || validStoreIds.has(cookie.storeId))) {
+    details.storeId = cookie.storeId;
+  }
   return details;
 }
 
@@ -197,9 +219,10 @@ export async function applyCookieArray(cookies: ExportedCookie[]): Promise<Apply
   let applied = 0;
   let failed = 0;
   const appliedNames = new Set<string>();
+  const validStoreIds = await getValidStoreIds();
   for (const cookie of cookies) {
     if (!isValidCookieShape(cookie)) continue;
-    const result = await setCookie(toSetDetails(normalizeCookie(cookie)));
+    const result = await setCookie(toSetDetails(normalizeCookie(cookie), validStoreIds));
     if (result) {
       applied++;
       appliedNames.add(cookie.name);

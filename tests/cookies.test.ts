@@ -2,14 +2,22 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Cookies } from 'webextension-polyfill';
 import type { ExportedCookie } from '../src/types';
 
-const { setMock, getAllMock, removeMock } = vi.hoisted(() => ({
+const { setMock, getAllMock, removeMock, getStoresMock } = vi.hoisted(() => ({
   setMock: vi.fn(),
   getAllMock: vi.fn(),
   removeMock: vi.fn(),
+  getStoresMock: vi.fn(),
 }));
 
 vi.mock('webextension-polyfill', () => ({
-  default: { cookies: { set: setMock, getAll: getAllMock, remove: removeMock } },
+  default: {
+    cookies: {
+      set: setMock,
+      getAll: getAllMock,
+      remove: removeMock,
+      getAllCookieStores: getStoresMock,
+    },
+  },
 }));
 
 import {
@@ -45,6 +53,8 @@ beforeEach(() => {
   setMock.mockReset().mockResolvedValue(undefined);
   getAllMock.mockReset().mockResolvedValue([]);
   removeMock.mockReset().mockResolvedValue(undefined);
+  // Default: store lookup unavailable (e.g. older browser) -> keep storeId.
+  getStoresMock.mockReset().mockRejectedValue(new Error('not supported'));
 });
 
 describe('cookieUrl', () => {
@@ -224,20 +234,36 @@ describe('isValidCookieShape (strict)', () => {
 });
 
 describe('applyCookieArray storeId passthrough', () => {
-  it('forwards storeId to cookies.set', async () => {
-    const c = {
-      name: 'a',
-      value: 'v',
-      domain: '.x.com',
-      path: '/',
-      secure: true,
-      httpOnly: false,
-      sameSite: 'lax',
-      session: false,
-      hostOnly: false,
-      storeId: 'firefox-container-3',
-    } as ExportedCookie;
+  const c = {
+    name: 'a',
+    value: 'v',
+    domain: '.x.com',
+    path: '/',
+    secure: true,
+    httpOnly: false,
+    sameSite: 'lax',
+    session: false,
+    hostOnly: false,
+    storeId: 'firefox-container-3',
+  } as ExportedCookie;
+
+  it('forwards storeId when the store lookup is unavailable', async () => {
+    // getAllCookieStores rejects (default) -> we can't verify, so keep it.
     await applyCookieArray([c]);
     expect(setMock.mock.calls[0][0]).toMatchObject({ storeId: 'firefox-container-3' });
+  });
+
+  it('keeps storeId when the store exists in this browser', async () => {
+    getStoresMock.mockResolvedValue([{ id: 'firefox-container-3', tabIds: [] }]);
+    await applyCookieArray([c]);
+    expect(setMock.mock.calls[0][0]).toMatchObject({ storeId: 'firefox-container-3' });
+  });
+
+  it('drops a storeId that does not exist here (Chrome export -> Firefox)', async () => {
+    // This browser only has firefox-default; the Chrome "0" store is meaningless.
+    getStoresMock.mockResolvedValue([{ id: 'firefox-default', tabIds: [] }]);
+    await applyCookieArray([{ ...c, storeId: '0' }]);
+    const arg = setMock.mock.calls[0][0];
+    expect('storeId' in arg).toBe(false); // fell back to the default store
   });
 });

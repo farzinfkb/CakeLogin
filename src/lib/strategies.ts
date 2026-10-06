@@ -22,6 +22,18 @@ import {
 } from './chatgpt';
 import { makeCookieEnvelope, makeTokenEnvelope, parsePayload } from './envelope';
 
+/**
+ * Cloudflare's bot-management cookies. They're host-specific (tied to THIS
+ * browser) and carry no account identity, so when we clear a session we keep
+ * the local ones — wiping them can trigger a Cloudflare challenge on the next
+ * request. Several of these services (ChatGPT, Claude, Grok, Canva…) sit behind
+ * Cloudflare, so this applies to every platform, not just ChatGPT.
+ */
+const CLOUDFLARE_COOKIES = ['cf_clearance', '__cf_bm'];
+function cloudflareKeep(snapshot: ExportedCookie[]): ExportedCookie[] {
+  return snapshot.filter((c) => CLOUDFLARE_COOKIES.includes(c.name));
+}
+
 // --------------------------- EXPORT ---------------------------
 
 /** Prevent a hung fetch from holding the worker mutex forever. */
@@ -192,7 +204,7 @@ async function applyToken(cfg: PlatformConfig, session: unknown): Promise<ApplyR
   // Nothing destructive happens until inside the try.
   const snap = await snapshotCookies(cfg.domains);
   // Keep Cloudflare cookies so clearing the session doesn't trigger a challenge.
-  const keep = snap.filter((c) => c.name === 'cf_clearance' || c.name === '__cf_bm');
+  const keep = cloudflareKeep(snap);
   try {
     await clearCookies(cfg.domains);
     if (keep.length) await applyCookieArray(keep);
@@ -232,9 +244,14 @@ async function applyCookies(
   if (await isFpiBlocking(cfg.domains[0])) return { ok: false, error: 'fpiUnsupported' };
 
   const snap = await snapshotCookies(cfg.domains);
+  // Preserve this browser's local Cloudflare cookies across the clear, and don't
+  // let the import's (foreign, machine-bound) ones overwrite them.
+  const cfKeep = cloudflareKeep(snap);
+  const toApply = cfKeep.length ? fresh.filter((c) => !CLOUDFLARE_COOKIES.includes(c.name)) : fresh;
   try {
     await clearCookies(cfg.domains);
-    const { applied, failed, appliedNames } = await applyCookieArray(fresh);
+    if (cfKeep.length) await applyCookieArray(cfKeep);
+    const { applied, failed, appliedNames } = await applyCookieArray(toApply);
     if (applied === 0) throw new Error('nothing applied');
 
     // Critical cookies present in the import must have been set.
