@@ -1,6 +1,6 @@
 # Chrome Web Store — Release Checklist & Notes
 
-_Current version: 2.3.0 — supports ChatGPT, Canva, Claude, GitHub, Google
+_Current version: 3.0.0 — supports ChatGPT, Canva, Claude, GitHub, Google
 (incl. Gemini & YouTube), Twitter/X and Grok._
 
 ## ✅ Fixed in code
