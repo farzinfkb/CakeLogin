@@ -17,6 +17,8 @@
   "ariaService": "Сервис",
   "ariaSession": "Данные сессии",
   "ariaFlag": "Флаг со львом и солнцем",
+  "searchService": "Поиск сервисов",
+  "noServiceMatch": "Ничего не найдено",
   "errEmpty": "Вставьте данные.",
   "errFormat": "Ошибка обработки JSON.",
   "errIncomplete": "Неполные данные.",

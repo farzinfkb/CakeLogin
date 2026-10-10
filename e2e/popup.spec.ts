@@ -1,10 +1,11 @@
 import { test, expect, popupUrl } from './fixtures';
 import type { Page } from '@playwright/test';
+import { PLATFORMS, PLATFORM_ORDER } from '../src/lib/platforms';
 
 async function openPopup(page: Page, extensionId: string): Promise<void> {
   await page.goto(popupUrl(extensionId));
   // The switcher is built from PLATFORM_ORDER once the popup script runs.
-  await expect(page.locator('input[name="platform"]')).toHaveCount(7);
+  await expect(page.locator('input[name="platform"]')).toHaveCount(PLATFORM_ORDER.length);
 }
 
 test.describe('popup — structure', () => {
@@ -15,10 +16,15 @@ test.describe('popup — structure', () => {
     await openPopup(page, extensionId);
 
     await expect(page.locator('#t-title')).toHaveText('CakeLogin');
-    // Every registered service has a radio.
-    for (const label of ['ChatGPT', 'Canva', 'Claude', 'GitHub', 'Google', 'Twitter', 'Grok']) {
-      await expect(page.locator('.platform-switcher span', { hasText: label })).toBeVisible();
+    // The picker is a dropdown; open it, then every registered service is listed.
+    await page.locator('#platformTrigger').click();
+    for (const id of PLATFORM_ORDER) {
+      await expect(
+        page.locator('.platform-option', { hasText: PLATFORMS[id].label }),
+      ).toBeVisible();
     }
+    // Close it again so it doesn't cover the rest of the UI.
+    await page.keyboard.press('Escape');
     // ChatGPT (the default) is a token service, so the API link is shown.
     await expect(page.locator('#apiLinkBox')).toBeVisible();
     await expect(page.locator('#apiLink')).toHaveText('https://chatgpt.com/api/auth/session');
@@ -39,8 +45,9 @@ test.describe('popup — structure', () => {
       );
     const chatgptAccent = await accentOf();
 
-    // The radio itself is visually hidden (custom styling); click its label.
-    await page.locator('.platform-switcher label', { hasText: 'GitHub' }).click();
+    // Open the picker and choose GitHub from the list.
+    await page.locator('#platformTrigger').click();
+    await page.locator('.platform-option', { hasText: 'GitHub' }).click();
 
     await expect(page.locator('#apiLinkBox')).toBeHidden();
     await expect(page.locator('body')).toHaveAttribute('data-platform', 'github');
@@ -120,7 +127,8 @@ test.describe('popup — apply/export error paths (full worker round-trip)', () 
     await openPopup(page, extensionId);
 
     // GitHub: a cookie service with no cookies in this fresh profile.
-    await page.locator('.platform-switcher label', { hasText: 'GitHub' }).click();
+    await page.locator('#platformTrigger').click();
+    await page.locator('.platform-option', { hasText: 'GitHub' }).click();
     await page.locator('#exportBtn').click();
 
     const notice = page.locator('#notice');
@@ -143,7 +151,8 @@ test.describe('popup — successful export (seeded session)', () => {
     ]);
 
     await openPopup(page, extensionId);
-    await page.locator('.platform-switcher label', { hasText: 'GitHub' }).click();
+    await page.locator('#platformTrigger').click();
+    await page.locator('.platform-option', { hasText: 'GitHub' }).click();
     await page.locator('#exportBtn').click();
 
     // No error notice; the textarea now holds a github-tagged envelope.

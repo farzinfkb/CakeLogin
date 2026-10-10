@@ -34,9 +34,23 @@ and sends nothing to any third-party server.
 | **Canva** | Cookies | Full cookie array |
 | **Claude** | Cookies | Full cookie array |
 | **GitHub** | Cookies | Full cookie array |
-| **Google** | Cookies | One tab covers Google account, **Gemini**, and **YouTube** (`google.com` + `youtube.com`) |
 | **Twitter / X** | Cookies | `x.com` + `twitter.com` |
 | **Grok** | Cookies | `grok.com` |
+| **LinkedIn** | Cookies | `linkedin.com` |
+| **Semrush** | Cookies | `semrush.com` |
+| **Keyword Tool** | Cookies | `keywordtool.io` |
+| **Mangools** | Cookies | `mangools.com` |
+| **WordHero** | Cookies | `wordhero.co` |
+| **Perplexity** | Cookies | `perplexity.ai` |
+| **DataCamp** | Cookies | `datacamp.com` |
+| **Skillshare** | Cookies | `skillshare.com` |
+| **Grammarly** | Cookies | `grammarly.com` |
+| **QuillBot** | Cookies | `quillbot.com` |
+| **Wordtune** | Cookies | `wordtune.com` |
+| **CapCut** | Cookies | `capcut.com` |
+| **Strava** | Cookies | `strava.com` |
+| **TickTick** | Cookies | `ticktick.com` |
+| **Headspace** | Cookies | `headspace.com` |
 
 ## Features
 
@@ -153,7 +167,7 @@ switcher are derived automatically, so nothing else needs editing. Token-based s
 
 1. Open the website you're logged into (e.g. ChatGPT).
 2. Click the **CakeLogin** icon.
-3. Select the matching **service tab** (ChatGPT, Canva, Claude, GitHub, Google, Twitter, Grok).
+3. Select the matching **service tab** (ChatGPT, Canva, Claude, GitHub, Twitter, Grok, LinkedIn, Perplexity, Grammarly, Strava, and the other supported services).
 4. Click **Export & Copy**.
    - The session text/cookies appear in the box and are copied to your clipboard.
    - *(ChatGPT only: a helper API link is shown — the Export button fetches it for you.)*
@@ -220,9 +234,9 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
   the service's own top-level site) are exported and re-applied with their
   partition key. Cookies partitioned under a _different_ top-level site (a
   third-party embed) aren't enumerated, so an export can still miss those.
-- **Device-bound sessions** (e.g. Google's DBSC and similar hardware/device
-  binding) tie a session to the original device, so transferring cookies alone
-  may not always produce a working login on another device.
+- **Device-bound sessions** (hardware/device binding such as DBSC) tie a
+  session to the original device, so for services that enforce it, transferring
+  cookies alone may not always produce a working login on another device.
 - Pasting an export into the **wrong service tab** is detected and rejected
   (the export is tagged with the platform it came from).
 - **Firefox First-Party Isolation (FPI):** applying a session is refused with a
@@ -241,7 +255,7 @@ Nothing is sent anywhere. Full details in [PRIVACY.md](PRIVACY.md).
 
 This tool is intended for managing **your own** sessions across **your own** browsers and
 devices. Transferring a session to another person, or using it to share a single account
-among multiple users, may breach the terms of service of ChatGPT/OpenAI, Canva, Google,
+among multiple users, may breach the terms of service of ChatGPT/OpenAI, Canva, LinkedIn,
 and others — and may have security implications. You are responsible for how you use it.
 
 ---

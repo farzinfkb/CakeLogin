@@ -17,6 +17,8 @@
   "ariaService": "Service",
   "ariaSession": "Session data",
   "ariaFlag": "Lion and Sun flag",
+  "searchService": "Search services",
+  "noServiceMatch": "No services match",
   "errEmpty": "Please paste the data.",
   "errFormat": "Error processing JSON.",
   "errIncomplete": "Incomplete data.",

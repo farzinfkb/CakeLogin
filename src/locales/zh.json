@@ -17,6 +17,8 @@
   "ariaService": "服务",
   "ariaSession": "会话数据",
   "ariaFlag": "狮子与太阳旗",
+  "searchService": "搜索服务",
+  "noServiceMatch": "无匹配服务",
   "errEmpty": "请粘贴数据。",
   "errFormat": "JSON处理错误。",
   "errIncomplete": "数据不完整。",

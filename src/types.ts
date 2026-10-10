@@ -44,6 +44,10 @@ export interface Messages {
   ariaService: string;
   ariaSession: string;
   ariaFlag: string;
+  /** Placeholder for the service-search box in the platform picker. */
+  searchService: string;
+  /** Shown in the picker when the search matches no service. */
+  noServiceMatch: string;
   errEmpty: string;
   errFormat: string;
   errIncomplete: string;

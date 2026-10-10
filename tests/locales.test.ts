@@ -31,6 +31,8 @@ const KEY_MAP = {
   ariaService: true,
   ariaSession: true,
   ariaFlag: true,
+  searchService: true,
+  noServiceMatch: true,
   errEmpty: true,
   errFormat: true,
   errIncomplete: true,
