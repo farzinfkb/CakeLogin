@@ -21,22 +21,252 @@ function selectedPlatformId(): string {
 
 // ---- build dynamic UI from the single source of truth ----
 
+/** A small brand-coloured dot used both on the trigger and each option. */
+function dotStyle(id: string): string {
+  const cfg = PLATFORMS[id];
+  return `linear-gradient(135deg, ${cfg.accent}, ${cfg.accent2})`;
+}
+
+/**
+ * The service picker is a compact dropdown: a trigger that shows the current
+ * service, and a searchable, scrollable list of options (built from the single
+ * source of truth). Hidden radio inputs keep the selection state so the rest of
+ * the code — and the tests — can read `input[name="platform"]:checked`.
+ */
 function buildSwitcher(): void {
   const host = $('platformSwitcher');
   host.replaceChildren();
+
+  // --- trigger (shows the selected service) ---
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.id = 'platformTrigger';
+  trigger.className = 'platform-trigger';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+
+  const curDot = document.createElement('span');
+  curDot.id = 'platformCurrentDot';
+  curDot.className = 'platform-dot';
+  const curName = document.createElement('span');
+  curName.id = 'platformCurrent';
+  curName.className = 'platform-current';
+  const chevron = document.createElement('span');
+  chevron.className = 'platform-chevron';
+  trigger.append(curDot, curName, chevron);
+
+  // --- menu (search + options) ---
+  // Closed/open is driven by the `.is-open` class (CSS handles visibility and
+  // the enter/leave animation) — no `hidden` attribute, which would force
+  // display:none and kill the transition.
+  const menu = document.createElement('div');
+  menu.id = 'platformMenu';
+  menu.className = 'platform-menu';
+
+  const searchWrap = document.createElement('div');
+  searchWrap.className = 'platform-search-wrap';
+  const search = document.createElement('input');
+  search.id = 'platformSearch';
+  search.className = 'platform-search';
+  search.type = 'text';
+  search.autocomplete = 'off';
+  search.spellcheck = false;
+  search.setAttribute('role', 'combobox');
+  search.setAttribute('aria-expanded', 'true');
+  search.setAttribute('aria-controls', 'platformOptions');
+  search.addEventListener('input', () => filterOptions(search.value));
+  searchWrap.append(search);
+
+  const options = document.createElement('div');
+  options.id = 'platformOptions';
+  options.className = 'platform-options';
+  options.setAttribute('role', 'listbox');
+
   PLATFORM_ORDER.forEach((id, index) => {
+    const cfg = PLATFORMS[id];
     const label = document.createElement('label');
+    label.className = 'platform-option';
+    label.id = `platform-opt-${id}`;
+    label.dataset.id = id;
+    label.dataset.search = cfg.label.toLowerCase();
+    label.setAttribute('role', 'option');
+    label.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+
     const input = document.createElement('input');
     input.type = 'radio';
     input.name = 'platform';
     input.value = id;
     if (index === 0) input.checked = true;
-    const span = document.createElement('span');
-    span.textContent = PLATFORMS[id].label;
-    label.append(input, span);
-    input.addEventListener('change', updateUIForPlatform);
-    host.append(label);
+    input.addEventListener('change', onPlatformChosen);
+
+    const dot = document.createElement('span');
+    dot.className = 'platform-dot';
+    dot.style.background = dotStyle(id);
+    dot.style.setProperty('--glow', cfg.accent);
+    const name = document.createElement('span');
+    name.className = 'platform-name';
+    name.textContent = cfg.label;
+    const check = document.createElement('span');
+    check.className = 'platform-check';
+    check.setAttribute('aria-hidden', 'true');
+
+    label.append(input, dot, name, check);
+    // Pointer and keyboard share one navigation cursor.
+    label.addEventListener('mousemove', () => setActive(label));
+    options.append(label);
   });
+
+  const noResults = document.createElement('div');
+  noResults.id = 'platformNoResults';
+  noResults.className = 'platform-no-results';
+  noResults.hidden = true;
+
+  menu.append(searchWrap, options, noResults);
+  host.append(trigger, menu);
+
+  trigger.addEventListener('click', toggleMenu);
+}
+
+/** id of the option under the navigation cursor (keyboard / hover), if any. */
+let activeId: string | null = null;
+
+function menuOpen(): boolean {
+  return $('platformMenu').classList.contains('is-open');
+}
+
+function openMenu(): void {
+  $('platformMenu').classList.add('is-open');
+  $('platformTrigger').setAttribute('aria-expanded', 'true');
+  const search = $('platformSearch') as HTMLInputElement;
+  search.value = '';
+  filterOptions('');
+  // Start the cursor on the current selection so ↑/↓ moves from there.
+  const selected = $('platformOptions').querySelector<HTMLElement>('.platform-option.is-selected');
+  setActive(selected ?? visibleOptions()[0] ?? null);
+  search.focus();
+  document.addEventListener('click', onOutsideMenu, true);
+  document.addEventListener('keydown', onMenuKeydown);
+}
+
+function closeMenu(): void {
+  $('platformMenu').classList.remove('is-open');
+  $('platformTrigger').setAttribute('aria-expanded', 'false');
+  setActive(null);
+  document.removeEventListener('click', onOutsideMenu, true);
+  document.removeEventListener('keydown', onMenuKeydown);
+}
+
+function toggleMenu(): void {
+  if (menuOpen()) closeMenu();
+  else openMenu();
+}
+
+function onOutsideMenu(e: MouseEvent): void {
+  if (!$('platformSwitcher').contains(e.target as Node)) closeMenu();
+}
+
+/** Options currently shown (search filter applied), in document order. */
+function visibleOptions(): HTMLElement[] {
+  return [...$('platformOptions').querySelectorAll<HTMLElement>('.platform-option')].filter(
+    (el) => !el.hidden,
+  );
+}
+
+/** Move the navigation cursor to `el` (or clear it), scrolling it into view. */
+function setActive(el: HTMLElement | null): void {
+  $('platformOptions')
+    .querySelectorAll<HTMLElement>('.platform-option.is-active')
+    .forEach((e) => e.classList.remove('is-active'));
+  activeId = el?.dataset.id ?? null;
+  const search = $('platformSearch');
+  if (el) {
+    el.classList.add('is-active');
+    el.scrollIntoView({ block: 'nearest' });
+    search.setAttribute('aria-activedescendant', el.id);
+  } else {
+    search.removeAttribute('aria-activedescendant');
+  }
+}
+
+function moveActive(delta: number): void {
+  const opts = visibleOptions();
+  if (!opts.length) return;
+  const current = opts.findIndex((el) => el.dataset.id === activeId);
+  // Wrap around; from "nothing active" ↓ lands on the first, ↑ on the last.
+  const next = (current + delta + opts.length) % opts.length;
+  setActive(opts[current === -1 && delta < 0 ? opts.length - 1 : next]);
+}
+
+function onMenuKeydown(e: KeyboardEvent): void {
+  switch (e.key) {
+    case 'Escape':
+      closeMenu();
+      $('platformTrigger').focus();
+      break;
+    case 'ArrowDown':
+      e.preventDefault();
+      moveActive(1);
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      moveActive(-1);
+      break;
+    case 'Home':
+      e.preventDefault();
+      setActive(visibleOptions()[0] ?? null);
+      break;
+    case 'End': {
+      e.preventDefault();
+      const opts = visibleOptions();
+      setActive(opts[opts.length - 1] ?? null);
+      break;
+    }
+    case 'Enter': {
+      e.preventDefault();
+      const active = $('platformOptions').querySelector<HTMLInputElement>(
+        `.platform-option.is-active input`,
+      );
+      if (active) {
+        active.checked = true;
+        onPlatformChosen();
+      }
+      break;
+    }
+  }
+}
+
+function filterOptions(query: string): void {
+  const q = query.trim().toLowerCase();
+  let visible = 0;
+  $('platformOptions')
+    .querySelectorAll<HTMLElement>('.platform-option')
+    .forEach((el) => {
+      const match = !q || (el.dataset.search ?? '').includes(q);
+      el.hidden = !match;
+      if (match) visible++;
+    });
+  $('platformNoResults').hidden = visible > 0;
+  // Keep the cursor on a still-visible row.
+  if (q && !visibleOptions().some((el) => el.dataset.id === activeId)) {
+    setActive(visibleOptions()[0] ?? null);
+  }
+}
+
+function onPlatformChosen(): void {
+  updateUIForPlatform();
+  closeMenu();
+  $('platformTrigger').focus();
+}
+
+function highlightSelected(): void {
+  const id = selectedPlatformId();
+  $('platformOptions')
+    .querySelectorAll<HTMLElement>('.platform-option')
+    .forEach((el) => {
+      const on = el.dataset.id === id;
+      el.classList.toggle('is-selected', on);
+      el.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
 }
 
 function buildLangSelect(): void {
@@ -73,6 +303,13 @@ function updateUIForPlatform(): void {
   document.documentElement.style.setProperty('--accent', cfg.accent);
   document.documentElement.style.setProperty('--accent-2', cfg.accent2);
 
+  // Reflect the selection on the dropdown trigger and highlight the row.
+  $('platformCurrent').textContent = cfg.label;
+  const curDot = $('platformCurrentDot');
+  curDot.style.background = dotStyle(platform);
+  curDot.style.setProperty('--glow', cfg.accent);
+  highlightSelected();
+
   const apiLinkBox = $('apiLinkBox');
   if (cfg.type === 'token' && cfg.apiLink) {
     $('apiLink').textContent = cfg.apiLink;
@@ -104,6 +341,9 @@ function applyLanguage(lang: Lang): void {
   $('themeToggle').setAttribute('aria-label', t.ariaTheme);
   $('langSelect').setAttribute('aria-label', t.ariaLang);
   $('platformSwitcher').setAttribute('aria-label', t.ariaService);
+  $('platformTrigger').setAttribute('aria-label', t.ariaService);
+  ($('platformSearch') as HTMLInputElement).placeholder = t.searchService;
+  $('platformNoResults').textContent = t.noServiceMatch;
   $('sessionInput').setAttribute('aria-label', t.ariaSession);
 
   updateUIForPlatform();
@@ -366,7 +606,7 @@ $('loginBtn').addEventListener('click', async () => {
     return;
   }
 
-  // Destructive services (Google wipes every Google account) require a confirm.
+  // Services flagged destructive (confirmApply) require an explicit confirm.
   if (cfg?.confirmApply) {
     const confirmed = await showConfirm(t.confirmWipe.replace('{s}', cfg.label));
     if (!confirmed) return;

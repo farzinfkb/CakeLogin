@@ -10,9 +10,9 @@ import {
 
 describe('hostPatterns', () => {
   it('produces HTTPS-only match patterns', () => {
-    expect(hostPatterns(['google.com', 'youtube.com'])).toEqual([
-      'https://*.google.com/*',
-      'https://*.youtube.com/*',
+    expect(hostPatterns(['x.com', 'twitter.com'])).toEqual([
+      'https://*.x.com/*',
+      'https://*.twitter.com/*',
     ]);
   });
 
@@ -27,7 +27,7 @@ describe('hostPatterns', () => {
   it('is the exact pattern used for permission requests and tab matching', () => {
     // host_permissions, tab matching and the Firefox permissions.request must
     // all agree, or a requested origin isn't covered by host_permissions.
-    expect(tabMatchesFor(PLATFORMS.google)).toEqual(hostPatterns(PLATFORMS.google.domains));
+    expect(tabMatchesFor(PLATFORMS.twitter)).toEqual(hostPatterns(PLATFORMS.twitter.domains));
   });
 });
 

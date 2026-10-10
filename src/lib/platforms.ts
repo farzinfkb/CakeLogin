@@ -9,8 +9,9 @@ import { CHATGPT_COOKIES } from './chatgpt';
  *   type 'token'  -> ChatGPT (special session token + chunking)
  *   type 'cookie' -> everyone else (cookie array, multi-domain)
  *
- * The single `google` entry intentionally covers Google account, Gemini
- * (gemini.google.com shares .google.com) and YouTube (.youtube.com) in one go.
+ * `criticalCookies` is optional: when a service's auth cookie name is known it
+ * gates export (refuses a logged-out browser) and guards the apply rollback.
+ * Services without a confirmed auth-cookie name simply omit it.
  */
 export const PLATFORMS: Record<string, PlatformConfig> = {
   chatgpt: {
@@ -52,20 +53,6 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     accent: '#8957e5',
     accent2: '#6e40c9',
   },
-  google: {
-    type: 'cookie',
-    label: 'Google',
-    domains: ['google.com', 'youtube.com'],
-    url: 'https://www.google.com',
-    // Wiping google.com signs out of every Google account (Gmail, YouTube…),
-    // so applying requires an explicit confirmation.
-    confirmApply: true,
-    // Core Google account session cookies (present on .google.com/.youtube.com).
-    criticalCookies: ['SID', '__Secure-1PSID'],
-    // Red — this tab is mostly used for YouTube.
-    accent: '#ff4e45',
-    accent2: '#e62117',
-  },
   twitter: {
     type: 'cookie',
     label: 'Twitter',
@@ -85,6 +72,134 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     accent: '#536471',
     accent2: '#2f3336',
   },
+  linkedin: {
+    type: 'cookie',
+    label: 'LinkedIn',
+    domains: ['linkedin.com'],
+    url: 'https://www.linkedin.com/feed/',
+    // li_at is LinkedIn's primary authentication cookie.
+    criticalCookies: ['li_at'],
+    accent: '#0a66c2',
+    accent2: '#004182',
+  },
+  semrush: {
+    type: 'cookie',
+    label: 'Semrush',
+    domains: ['semrush.com'],
+    url: 'https://www.semrush.com',
+    accent: '#ff642d',
+    accent2: '#e8411a',
+  },
+  keywordtool: {
+    type: 'cookie',
+    label: 'Keyword Tool',
+    domains: ['keywordtool.io'],
+    url: 'https://keywordtool.io',
+    accent: '#2bb24c',
+    accent2: '#1f8f3b',
+  },
+  mangools: {
+    type: 'cookie',
+    label: 'Mangools',
+    domains: ['mangools.com'],
+    url: 'https://app.mangools.com',
+    accent: '#ff5b5b',
+    accent2: '#e63946',
+  },
+  wordhero: {
+    type: 'cookie',
+    label: 'WordHero',
+    domains: ['wordhero.co'],
+    url: 'https://app.wordhero.co',
+    accent: '#6c5ce7',
+    accent2: '#4834d4',
+  },
+  perplexity: {
+    type: 'cookie',
+    label: 'Perplexity',
+    domains: ['perplexity.ai'],
+    url: 'https://www.perplexity.ai',
+    // Perplexity signs in via NextAuth.
+    criticalCookies: ['__Secure-next-auth.session-token'],
+    accent: '#20808d',
+    accent2: '#1a6b76',
+  },
+  datacamp: {
+    type: 'cookie',
+    label: 'DataCamp',
+    domains: ['datacamp.com'],
+    url: 'https://www.datacamp.com',
+    accent: '#03ef62',
+    accent2: '#05c050',
+  },
+  skillshare: {
+    type: 'cookie',
+    label: 'Skillshare',
+    domains: ['skillshare.com'],
+    url: 'https://www.skillshare.com',
+    accent: '#00ff84',
+    accent2: '#00c766',
+  },
+  grammarly: {
+    type: 'cookie',
+    label: 'Grammarly',
+    domains: ['grammarly.com'],
+    url: 'https://app.grammarly.com',
+    // grauth is Grammarly's auth token cookie.
+    criticalCookies: ['grauth'],
+    accent: '#15c39a',
+    accent2: '#0e9e7e',
+  },
+  quillbot: {
+    type: 'cookie',
+    label: 'QuillBot',
+    domains: ['quillbot.com'],
+    url: 'https://quillbot.com',
+    accent: '#1ea672',
+    accent2: '#198a5e',
+  },
+  wordtune: {
+    type: 'cookie',
+    label: 'Wordtune',
+    domains: ['wordtune.com'],
+    url: 'https://www.wordtune.com',
+    accent: '#5f5af6',
+    accent2: '#4b46e0',
+  },
+  capcut: {
+    type: 'cookie',
+    label: 'CapCut',
+    domains: ['capcut.com'],
+    url: 'https://www.capcut.com',
+    accent: '#1c1c1e',
+    accent2: '#3a3a3c',
+  },
+  strava: {
+    type: 'cookie',
+    label: 'Strava',
+    domains: ['strava.com'],
+    url: 'https://www.strava.com/dashboard',
+    // _strava4_session is Strava's session cookie.
+    criticalCookies: ['_strava4_session'],
+    accent: '#fc4c02',
+    accent2: '#e34402',
+  },
+  ticktick: {
+    type: 'cookie',
+    label: 'TickTick',
+    domains: ['ticktick.com'],
+    url: 'https://www.ticktick.com/webapp',
+    accent: '#4772fa',
+    accent2: '#3a5fd9',
+  },
+  headspace: {
+    type: 'cookie',
+    label: 'Headspace',
+    domains: ['headspace.com'],
+    url: 'https://my.headspace.com',
+    accent: '#ff7e1d',
+    accent2: '#f26a00',
+  },
 };
 
 /** Display order in the popup's platform switcher. */
@@ -93,9 +208,23 @@ export const PLATFORM_ORDER = [
   'canva',
   'claude',
   'github',
-  'google',
   'twitter',
   'grok',
+  'linkedin',
+  'semrush',
+  'keywordtool',
+  'mangools',
+  'wordhero',
+  'perplexity',
+  'datacamp',
+  'skillshare',
+  'grammarly',
+  'quillbot',
+  'wordtune',
+  'capcut',
+  'strava',
+  'ticktick',
+  'headspace',
 ] as const;
 
 export function getPlatform(id: string): PlatformConfig | undefined {

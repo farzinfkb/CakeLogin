@@ -3,6 +3,33 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.1.0] — 2026-10-08
+
+### Changed
+
+- **Redesigned service picker.** With the longer service list, the row of radio
+  chips is replaced by a polished dropdown: a trigger showing the current
+  service (brand-coloured app-icon dot) that opens a spring-animated, searchable,
+  scrollable list. Each option carries a brand squircle with a soft matching
+  glow; the current selection is marked with a subtle accent tint and a check
+  rather than a loud fill. Full keyboard navigation (↑/↓/Home/End to move, Enter
+  to choose, Esc to close) with a cursor shared between pointer and keyboard, a
+  leading search icon, a custom scrollbar, and `prefers-reduced-motion` support.
+  Hidden radio inputs keep the selection state, so the picker scales to any
+  number of services. New localised `searchService` / `noServiceMatch` strings
+  in all five locales.
+- **Service lineup reworked.** Removed the **Google** tab — Google's Device
+  Bound Session Credentials (DBSC) bind the session to the original device's
+  hardware key, so copied cookies are rejected server-side and both browsers get
+  signed out; cookie transfer can't work there by design.
+- **Added 15 services:** LinkedIn, Semrush, Keyword Tool, Mangools, WordHero,
+  Perplexity, DataCamp, Skillshare, Grammarly, QuillBot, Wordtune, CapCut,
+  Strava, TickTick and Headspace — each a cookie-based entry in the platform
+  registry (`host_permissions`, the popup switcher and docs derive from it).
+  Confirmed auth-cookie names gate export/rollback where known (LinkedIn
+  `li_at`, Perplexity `__Secure-next-auth.session-token`, Grammarly `grauth`,
+  Strava `_strava4_session`); the rest omit `criticalCookies`.
+
 ## [3.0.0] — 2026-10-06
 
 ### Changed

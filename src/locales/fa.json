@@ -17,6 +17,8 @@
   "ariaService": "سرویس",
   "ariaSession": "داده‌های نشست",
   "ariaFlag": "پرچم شیر و خورشید",
+  "searchService": "جستجوی سرویس",
+  "noServiceMatch": "سرویسی پیدا نشد",
   "errEmpty": "لطفاً داده‌ها را وارد کنید.",
   "errFormat": "خطا در پردازش JSON.",
   "errIncomplete": "اطلاعات ناقص است.",
