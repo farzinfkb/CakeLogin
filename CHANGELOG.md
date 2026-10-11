@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.2.0] — 2026-10-11
+
+### Changed
+
+- **Service logos in the picker.** Each service now shows its logo — a white
+  glyph on the brand-coloured squircle — instead of a plain coloured dot. 13
+  marks come from Simple Icons (icon files published under CC0); 7 more
+  (LinkedIn, Keyword Tool, CapCut, Grok, QuillBot, Wordtune and WordHero) are
+  bundled as monochrome glyphs under `public/logos/`, each derived from the
+  service's own logo and used only to identify that service. A service without a
+  logo falls back to a letter monogram (e.g. Mangools → "M") rather than a blank
+  disc. `setDot` renders whichever applies (inline path, image, or monogram).
+
 ## [3.1.0] — 2026-10-08
 
 ### Changed
