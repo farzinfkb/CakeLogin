@@ -1,5 +1,6 @@
 import browser from 'webextension-polyfill';
 import { PLATFORMS, PLATFORM_ORDER, getPlatform, hostPatterns } from '../lib/platforms';
+import { LOGOS, LOGO_IMG } from '../lib/logos';
 import { getMessages, isLang, DEFAULT_LANG, LANG_OPTIONS } from '../lib/i18n';
 import type { Lang, Theme, Messages, WorkerRequest, ExportResponse, ApplyResponse } from '../types';
 
@@ -25,6 +26,47 @@ function selectedPlatformId(): string {
 function dotStyle(id: string): string {
   const cfg = PLATFORMS[id];
   return `linear-gradient(135deg, ${cfg.accent}, ${cfg.accent2})`;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * Paint a dot element for a service: the brand-coloured squircle with a soft
+ * matching glow, and — when we have one — the brand's white logo glyph on top.
+ * Services without a logo keep the plain coloured squircle.
+ */
+function setDot(el: HTMLElement, id: string): void {
+  const cfg = PLATFORMS[id];
+  el.style.background = dotStyle(id);
+  el.style.setProperty('--glow', cfg.accent);
+  el.replaceChildren();
+  const d = LOGOS[id];
+  if (d) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+    el.append(svg);
+    return;
+  }
+  const img = LOGO_IMG[id];
+  if (img) {
+    const im = document.createElement('img');
+    im.src = img;
+    im.alt = '';
+    im.setAttribute('aria-hidden', 'true');
+    el.append(im);
+    return;
+  }
+  // No logo for this service: fall back to a letter monogram (first letter of
+  // the label) rather than a blank disc, so it's still distinguishable.
+  const mono = document.createElement('span');
+  mono.className = 'platform-mono';
+  mono.setAttribute('aria-hidden', 'true');
+  mono.textContent = (cfg.label[0] ?? '?').toUpperCase();
+  el.append(mono);
 }
 
 /**
@@ -101,8 +143,7 @@ function buildSwitcher(): void {
 
     const dot = document.createElement('span');
     dot.className = 'platform-dot';
-    dot.style.background = dotStyle(id);
-    dot.style.setProperty('--glow', cfg.accent);
+    setDot(dot, id);
     const name = document.createElement('span');
     name.className = 'platform-name';
     name.textContent = cfg.label;
@@ -305,9 +346,7 @@ function updateUIForPlatform(): void {
 
   // Reflect the selection on the dropdown trigger and highlight the row.
   $('platformCurrent').textContent = cfg.label;
-  const curDot = $('platformCurrentDot');
-  curDot.style.background = dotStyle(platform);
-  curDot.style.setProperty('--glow', cfg.accent);
+  setDot($('platformCurrentDot'), platform);
   highlightSelected();
 
   const apiLinkBox = $('apiLinkBox');
