@@ -10,7 +10,7 @@ export default defineManifest({
   name: 'CakeLogin',
   version: pkg.version,
   description:
-    'Export, import and apply session cookies to quickly sign in to ChatGPT, Canva, Claude, GitHub, Google, Twitter and Grok.',
+    'Export, import and apply session cookies to quickly sign in to ChatGPT, Claude, GitHub, Canva, LinkedIn and 16 more services.',
   action: {
     default_popup: 'src/popup/popup.html',
     default_icon: {

@@ -3,6 +3,46 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Security
+
+- **ChatGPT export no longer leaks the access token.** Export now writes only
+  what import needs (`sessionToken`, `account.id`, `user.id`, `user.name`) instead
+  of the whole `/api/auth/session` response, which also carried the bearer
+  `accessToken`, the email address and other profile data.
+
+### Fixed
+
+- **Apply always asks first.** Applying signs out every current account of that
+  service in this browser, so a confirmation is now shown for every valid
+  payload. The old per-service `confirmApply` flag was never set and is removed.
+- **Unverified sessions are flagged.** For services without a known auth cookie,
+  an export or apply with no session-like cookie now succeeds with a warning
+  ("may not be signed in") instead of a plain success message.
+- Foreign Cloudflare cookies (`cf_clearance`, `__cf_bm`) are never imported, even
+  when the browser has no local ones.
+- Millisecond-scale `expirationDate` values from other tools are converted to
+  seconds instead of producing cookies that expire in the far future.
+- A missing `hostOnly` is inferred from the domain's leading dot instead of
+  turning every such cookie into a domain-wide cookie.
+- The loose-text ChatGPT parser takes the user's name from the `user` object and
+  handles escaped quotes.
+- The `oai-gn` display-name cookie now gets the same 180-day expiration as the
+  other ChatGPT cookies.
+- Envelopes with a version below 1 (or a fractional version) are rejected.
+- "Wrong service" errors now name the detected service in both directions
+  (a ChatGPT token pasted into a cookie service, and vice versa).
+- The textarea is cleared after a successful apply even when the pasted text had
+  leading or trailing whitespace.
+- On Firefox, only tabs in the cookie store the session was written to are
+  reloaded, so tabs in other containers aren't refreshed.
+- The service picker closes when focus leaves it with Tab.
+- The theme follows the system colour scheme until the user picks one.
+- Code formatting fixed so the CI `format:check` step passes again; corrected the
+  extension description (it listed Google, which isn't supported, and only 7 of
+  the 21 services) and stale comments.
+
 ## [3.2.0] — 2026-10-11
 
 ### Changed

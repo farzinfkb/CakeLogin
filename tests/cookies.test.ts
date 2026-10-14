@@ -31,6 +31,7 @@ import {
   isExpired,
   normalizeCookie,
   isValidCookieShape,
+  toEpochSeconds,
 } from '../src/lib/cookies';
 
 function cookie(partial: Partial<Cookies.Cookie> & { partitionKey?: unknown }): Cookies.Cookie {
@@ -397,5 +398,43 @@ describe('CHIPS (partitioned cookies)', () => {
     expect(isValidCookieShape({ ...base, partitionKey: { hasCrossSiteAncestor: 'yes' } })).toBe(
       false,
     );
+  });
+});
+
+describe('millisecond expirations', () => {
+  const now = 1_700_000_000_000;
+  it('toEpochSeconds converts milliseconds and leaves seconds alone', () => {
+    expect(toEpochSeconds(1_700_000_000)).toBe(1_700_000_000);
+    expect(toEpochSeconds(1_700_000_000_123)).toBe(1_700_000_000);
+  });
+  it('isExpired understands millisecond timestamps', () => {
+    expect(isExpired({ expirationDate: now - 1000 } as ExportedCookie, now)).toBe(true);
+    expect(isExpired({ expirationDate: now + 60_000 } as ExportedCookie, now)).toBe(false);
+  });
+  it('normalizeCookie converts a millisecond expiration to seconds', () => {
+    const out = normalizeCookie({
+      name: 'a',
+      value: 'v',
+      domain: '.x.com',
+      expirationDate: 1_700_000_000_500,
+    } as ExportedCookie);
+    expect(out.expirationDate).toBe(1_700_000_000);
+  });
+});
+
+describe('normalizeCookie hostOnly inference', () => {
+  const base = { name: 'a', value: 'v', path: '/' } as ExportedCookie;
+  it('treats a dotted domain as a domain cookie when hostOnly is missing', () => {
+    const c = { ...base, domain: '.x.com' } as Partial<ExportedCookie>;
+    delete c.hostOnly;
+    expect(normalizeCookie(c as ExportedCookie).hostOnly).toBe(false);
+  });
+  it('treats a bare domain as host-only when hostOnly is missing', () => {
+    const c = { ...base, domain: 'www.x.com' } as Partial<ExportedCookie>;
+    delete c.hostOnly;
+    expect(normalizeCookie(c as ExportedCookie).hostOnly).toBe(true);
+  });
+  it('keeps an explicit hostOnly', () => {
+    expect(normalizeCookie({ ...base, domain: 'x.com', hostOnly: false }).hostOnly).toBe(false);
   });
 });

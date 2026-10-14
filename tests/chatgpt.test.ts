@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { parseChatgptSession, chunkString, CHUNK_SIZE } from '../src/lib/chatgpt';
+import {
+  parseChatgptSession,
+  minimalChatgptSession,
+  chunkString,
+  CHUNK_SIZE,
+} from '../src/lib/chatgpt';
 
 describe('parseChatgptSession', () => {
   it('parses a full JSON payload', () => {
@@ -60,5 +65,36 @@ describe('chunkString', () => {
     expect(chunks).toHaveLength(3);
     expect(chunks.every((c) => c.length <= CHUNK_SIZE)).toBe(true);
     expect(chunks.join('')).toBe(big);
+  });
+});
+
+describe('parseChatgptSession (loose text)', () => {
+  it('takes the name from the user object, not the first "name" field', () => {
+    const raw =
+      '{"account": {"id": "a", "name": "Workspace"}, "user": {"id": "u", "name": "Ali"}, ' +
+      '"sessionToken": "t"';
+    expect(parseChatgptSession(raw)).toMatchObject({
+      accountId: 'a',
+      userId: 'u',
+      userName: 'Ali',
+    });
+  });
+
+  it('handles escaped quotes in values', () => {
+    const raw =
+      '"sessionToken": "t", "account": {"id": "a"}, "user": {"id": "u", "name": "A \\"B\\" C"}';
+    expect(parseChatgptSession(raw)?.userName).toBe('A "B" C');
+  });
+});
+
+describe('minimalChatgptSession', () => {
+  it('keeps only what import needs, in the API shape', () => {
+    const s = { sessionToken: 't', accountId: 'a', userId: 'u', userName: '' };
+    expect(minimalChatgptSession(s)).toEqual({
+      sessionToken: 't',
+      account: { id: 'a' },
+      user: { id: 'u' },
+    });
+    expect(parseChatgptSession(minimalChatgptSession(s))).toEqual(s);
   });
 });

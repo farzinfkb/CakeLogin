@@ -9,8 +9,6 @@ export interface PlatformConfig {
   url: string;
   /** Helper API link shown in the popup (token platforms only). */
   apiLink?: string;
-  /** Require an explicit confirmation before wiping/applying (destructive). */
-  confirmApply?: boolean;
   /**
    * Names of cookies that must be set for a real login. If any of these is
    * present in the import but fails to apply, the apply is rolled back.
@@ -65,6 +63,10 @@ export interface Messages {
   errFpiUnsupported: string;
   /** Uses the `{s}` token for the detected service label. */
   errWrongPlatformFor: string;
+  /** Export succeeded, but no login cookie could be identified. */
+  warnUnverifiedExport: string;
+  /** Apply succeeded, but no login cookie could be identified in the import. */
+  warnUnverifiedApply: string;
   /** Uses the `{s}` token for the service label. */
   confirmWipe: string;
   confirmYes: string;
@@ -144,7 +146,13 @@ export type ApplyError =
   | 'generic';
 
 export type ExportResponse =
-  { ok: true; data: string } | { ok: false; error: ExportError; message?: string };
+  | {
+      ok: true;
+      data: string;
+      /** No known/likely login cookie was found — the export may be logged out. */
+      unverified?: boolean;
+    }
+  | { ok: false; error: ExportError; message?: string };
 
 export interface ApplyStats {
   applied: number;
@@ -152,6 +160,10 @@ export interface ApplyStats {
   expiredSkipped: number;
   mismatchedSkipped: number;
   invalidSkipped: number;
+  /** No known/likely login cookie in the import — it may be a logged-out session. */
+  unverified: boolean;
+  /** Cookie stores written to (Firefox containers), used to pick tabs to reload. */
+  storeIds: string[];
 }
 
 export type ApplyResponse =
