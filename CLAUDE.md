@@ -5,6 +5,18 @@ Anyone reading the history must be able to understand each change from its
 commit message alone, without re-reading the code. The rules below exist for
 that.
 
+## Git workflow
+
+- **Never commit or push directly to `main`.** Every change goes on its own
+  branch and reaches `main` through a pull request, so it gets reviewed.
+- Use a descriptive branch name with a type prefix: `fix/...`, `feat/...`,
+  `refactor/...`, `docs/...`, `chore/...`.
+- A PR is merged only when CI is green **and** at least one other person has
+  reviewed it. Don't merge your own PR without a review.
+- Delete the branch after it is merged.
+- If your local clone still points at the old repository name, update it:
+  `git remote set-url origin https://github.com/farzinfkb/CakeLogin.git`
+
 ## Commit messages (required)
 
 Every commit message must say **what** changed, **why**, and **what it affects**:
@@ -42,6 +54,21 @@ Any change a user can notice goes under `## [Unreleased]` in `CHANGELOG.md`
 (Keep a Changelog sections: Added / Changed / Fixed / Security / Removed) in
 the same commit as the code. A `release:` commit renames `[Unreleased]` to the
 new version and date.
+
+## Versioning and releases
+
+- Versions follow SemVer: a bug fix is a **patch**, a backward-compatible
+  feature is a **minor**, and an incompatible change (for example to the
+  export format) is a **major**.
+- The `package.json` version and the git tag must match. The release workflow
+  (`.github/workflows/release.yml`) checks this and fails otherwise.
+- To release:
+  1. Bump the version in `package.json`.
+  2. In `CHANGELOG.md`, rename `[Unreleased]` to `[X.Y.Z] — YYYY-MM-DD`.
+  3. Commit this as `release: vX.Y.Z — <summary>`.
+  4. Create the tag `vX.Y.Z` and push it.
+
+  The workflow then builds, packages and publishes the GitHub release.
 
 ## Before you push
 
