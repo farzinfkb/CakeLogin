@@ -71,9 +71,24 @@ export function domainMatches(cookieDomain: string, baseDomains: string[]): bool
   return baseDomains.some((base) => d === base || d.endsWith('.' + base));
 }
 
+/**
+ * Anything above this is a millisecond timestamp, not seconds: 1e11 seconds is
+ * the year 5138, while millisecond timestamps for today are ~1.7e12.
+ */
+const MAX_EPOCH_SECONDS = 1e11;
+
+/**
+ * An expiration in epoch seconds. Some tools export milliseconds instead, which
+ * would otherwise become a cookie that expires tens of thousands of years from
+ * now — convert those back to seconds. (pure)
+ */
+export function toEpochSeconds(value: number): number {
+  return value > MAX_EPOCH_SECONDS ? Math.floor(value / 1000) : value;
+}
+
 /** Is this cookie already expired? (pure) expirationDate is epoch seconds. */
 export function isExpired(c: ExportedCookie, now: number = Date.now()): boolean {
-  return typeof c.expirationDate === 'number' && c.expirationDate * 1000 <= now;
+  return typeof c.expirationDate === 'number' && toEpochSeconds(c.expirationDate) * 1000 <= now;
 }
 
 /**
@@ -81,9 +96,18 @@ export function isExpired(c: ExportedCookie, now: number = Date.now()): boolean 
  *  - SameSite=None (no_restriction) requires Secure.
  *  - `__Host-` cookies must be Secure, path "/", and host-only (no domain).
  *  - `__Secure-` cookies must be Secure.
+ *  - Millisecond expirations are converted to seconds.
+ *  - A missing `hostOnly` is inferred from the domain's leading dot.
  */
 export function normalizeCookie(c: ExportedCookie): ExportedCookie {
   const out: ExportedCookie = { ...c };
+  if (typeof out.expirationDate === 'number') {
+    out.expirationDate = toEpochSeconds(out.expirationDate);
+  }
+  // Exports from other tools may omit `hostOnly`. Infer it from the domain the
+  // way browsers do: a leading dot means a domain cookie, otherwise host-only —
+  // rather than silently widening the cookie to every subdomain.
+  if (typeof out.hostOnly !== 'boolean') out.hostOnly = !(out.domain ?? '').startsWith('.');
   if (out.sameSite === 'no_restriction') out.secure = true;
   if (out.name.startsWith('__Secure-')) out.secure = true;
   // Partitioned (CHIPS) cookies must be Secure or the browser rejects them.
@@ -112,7 +136,8 @@ export function isValidCookieShape(c: unknown): c is ExportedCookie {
   if (o.path !== undefined && typeof o.path !== 'string') return false;
   // `null` (common in Cookie-Editor exports) is tolerated and treated as "unset".
   if (o.sameSite != null && !VALID_SAME_SITE.includes(o.sameSite as SameSite)) return false;
-  // Reject NaN / Infinity / negative / millisecond-scale garbage.
+  // Reject NaN / Infinity / negative values. (Millisecond-scale timestamps are
+  // accepted and converted to seconds by `toEpochSeconds`.)
   if (o.expirationDate !== undefined) {
     if (typeof o.expirationDate !== 'number' || !Number.isFinite(o.expirationDate)) return false;
     if (o.expirationDate < 0) return false;
@@ -279,6 +304,8 @@ export interface ApplyCookiesResult {
   failed: number;
   /** Names of cookies that were set successfully. */
   appliedNames: Set<string>;
+  /** Cookie stores the cookies were written to (e.g. Firefox containers). */
+  storeIds: Set<string>;
 }
 
 /** Apply an array of cookies, returning counts and the set of applied names. */
@@ -286,6 +313,7 @@ export async function applyCookieArray(cookies: ExportedCookie[]): Promise<Apply
   let applied = 0;
   let failed = 0;
   const appliedNames = new Set<string>();
+  const storeIds = new Set<string>();
   const validStoreIds = await getValidStoreIds();
   for (const cookie of cookies) {
     if (!isValidCookieShape(cookie)) continue;
@@ -293,11 +321,12 @@ export async function applyCookieArray(cookies: ExportedCookie[]): Promise<Apply
     if (result) {
       applied++;
       appliedNames.add(cookie.name);
+      if (result.storeId) storeIds.add(result.storeId);
     } else {
       failed++;
     }
   }
-  return { applied, failed, appliedNames };
+  return { applied, failed, appliedNames, storeIds };
 }
 
 /** Restore a previously captured snapshot, returning what was re-applied. */
@@ -309,6 +338,6 @@ export async function restoreCookies(
     await clearCookies(domains);
     return await applyCookieArray(snapshot);
   } catch {
-    return { applied: 0, failed: snapshot.length, appliedNames: new Set() };
+    return { applied: 0, failed: snapshot.length, appliedNames: new Set(), storeIds: new Set() };
   }
 }

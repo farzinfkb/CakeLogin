@@ -320,3 +320,82 @@ describe('applySession (token / ChatGPT)', () => {
     expect(res).toMatchObject({ ok: false, error: 'incomplete' });
   });
 });
+
+describe('review fixes', () => {
+  it('exports only the minimal ChatGPT session (no access token / email)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            sessionToken: 't',
+            accessToken: 'secret-bearer',
+            account: { id: 'a', planType: 'plus' },
+            user: { id: 'u', name: 'N', email: 'x@example.com' },
+          }),
+      }),
+    );
+    const res = await exportSession('chatgpt', PLATFORMS.chatgpt);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data).not.toContain('secret-bearer');
+    expect(res.data).not.toContain('x@example.com');
+    expect(JSON.parse(res.data).session).toEqual({
+      sessionToken: 't',
+      account: { id: 'a' },
+      user: { id: 'u', name: 'N' },
+    });
+  });
+
+  it('gives the ChatGPT display-name cookie an expiration', async () => {
+    const payload = JSON.stringify(
+      makeTokenEnvelope('chatgpt', { sessionToken: 't', account: { id: 'a' }, user: { id: 'u' } }),
+    );
+    await applySession('chatgpt', PLATFORMS.chatgpt, payload);
+    const gn = setMock.mock.calls.find((c) => c[0].name === 'oai-gn')?.[0];
+    expect(gn?.expirationDate).toBeGreaterThan(Date.now() / 1000);
+  });
+
+  it('flags an export with no session-like cookie as unverified (unknown auth cookie)', async () => {
+    getAllMock.mockResolvedValue([cookie({ name: '_ga', domain: '.semrush.com' })]);
+    const res = await exportSession('semrush', PLATFORMS.semrush);
+    expect(res).toMatchObject({ ok: true, unverified: true });
+  });
+
+  it('does not flag an export that has a session-like cookie', async () => {
+    getAllMock.mockResolvedValue([cookie({ name: 'PHPSESSID', domain: '.semrush.com' })]);
+    const res = await exportSession('semrush', PLATFORMS.semrush);
+    expect(res.ok).toBe(true);
+    expect(res).not.toHaveProperty('unverified');
+  });
+
+  it('flags an apply with no session-like cookie as unverified', async () => {
+    const payload = JSON.stringify(
+      makeCookieEnvelope('semrush', [cookie({ name: '_ga', domain: '.semrush.com' })]),
+    );
+    const res = await applySession('semrush', PLATFORMS.semrush, payload);
+    expect(res).toMatchObject({ ok: true, unverified: true });
+  });
+
+  it('never imports foreign Cloudflare cookies', async () => {
+    const payload = JSON.stringify(
+      makeCookieEnvelope('github', [cookie(), cookie({ name: 'cf_clearance' })]),
+    );
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res.ok).toBe(true);
+    expect(setMock.mock.calls.some((c) => c[0].name === 'cf_clearance')).toBe(false);
+  });
+
+  it('names ChatGPT when a token payload is applied to a cookie service', async () => {
+    const payload = JSON.stringify({ sessionToken: 't', account: { id: 'a' }, user: { id: 'u' } });
+    const res = await applySession('github', PLATFORMS.github, payload);
+    expect(res).toMatchObject({ ok: false, error: 'wrongPlatform', detectedPlatform: 'chatgpt' });
+  });
+
+  it('names the source service when a cookie envelope is applied to ChatGPT', async () => {
+    const payload = JSON.stringify(makeCookieEnvelope('github', [cookie()]));
+    const res = await applySession('chatgpt', PLATFORMS.chatgpt, payload);
+    expect(res).toMatchObject({ ok: false, error: 'wrongPlatform', detectedPlatform: 'github' });
+  });
+});

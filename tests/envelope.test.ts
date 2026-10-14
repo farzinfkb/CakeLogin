@@ -52,3 +52,13 @@ describe('parsePayload', () => {
     expect(parsePayload('{"foo":1}').kind).toBe('invalid');
   });
 });
+
+describe('parsePayload envelope version', () => {
+  it('rejects version 0, negative and fractional versions', () => {
+    for (const v of [0, -1, 0.5]) {
+      expect(parsePayload(JSON.stringify({ v, platform: 'github', cookies: [] }))).toEqual({
+        kind: 'invalid',
+      });
+    }
+  });
+});

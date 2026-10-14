@@ -2,6 +2,7 @@ import browser from 'webextension-polyfill';
 import { PLATFORMS, PLATFORM_ORDER, getPlatform, hostPatterns } from '../lib/platforms';
 import { LOGOS, LOGO_IMG } from '../lib/logos';
 import { getMessages, isLang, DEFAULT_LANG, LANG_OPTIONS } from '../lib/i18n';
+import { parsePayload } from '../lib/envelope';
 import type { Lang, Theme, Messages, WorkerRequest, ExportResponse, ApplyResponse } from '../types';
 
 let currentLang: Lang = DEFAULT_LANG;
@@ -244,6 +245,10 @@ function onMenuKeydown(e: KeyboardEvent): void {
       closeMenu();
       $('platformTrigger').focus();
       break;
+    case 'Tab':
+      // Focus is leaving the picker — don't leave the menu hanging open.
+      closeMenu();
+      break;
     case 'ArrowDown':
       e.preventDefault();
       moveActive(1);
@@ -471,9 +476,10 @@ function showConfirm(text: string): Promise<boolean> {
 /**
  * Ensure the host permissions for this platform are granted. On Firefox MV3 host
  * permissions are optional and must be requested from a user gesture — so we call
- * `request()` directly (no prior `await`, which would void the gesture); it
- * resolves true immediately if already granted. On Chrome, host permissions are
- * granted at install and are not requestable, so a thrown error means "granted".
+ * `request()` directly (no prior `await`, which would void the gesture). On
+ * Chrome they're granted at install; `request()` for an already-granted origin
+ * resolves true without a prompt. Either way a thrown error is a real failure
+ * (e.g. an origin outside `host_permissions`) and is reported as "denied".
  */
 async function ensurePermissions(domains: string[]): Promise<boolean> {
   if (!browser.permissions?.request) return true;
@@ -482,8 +488,6 @@ async function ensurePermissions(domains: string[]): Promise<boolean> {
   // and every Export/Apply would fail with "permission denied".
   const origins = hostPatterns(domains);
   try {
-    // Already-granted host permissions resolve true without a prompt, so an
-    // exception here means a real failure — report it rather than pretending.
     return await browser.permissions.request({ origins });
   } catch {
     return false;
@@ -545,8 +549,14 @@ function init(): void {
     .catch(() => start({}));
 }
 
+/** The OS / browser colour scheme, used until the user picks a theme. */
+function systemTheme(): Theme {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 function start(result: { prefLang?: unknown; prefTheme?: unknown }): void {
-  applyTheme(result.prefTheme === 'dark' ? 'dark' : 'light');
+  const pref = result.prefTheme;
+  applyTheme(pref === 'dark' || pref === 'light' ? pref : systemTheme());
   const stored = typeof result.prefLang === 'string' ? result.prefLang : DEFAULT_LANG;
   const lang: Lang = isLang(stored) ? stored : DEFAULT_LANG;
   ($('langSelect') as HTMLSelectElement).value = lang;
@@ -613,7 +623,11 @@ $('exportBtn').addEventListener('click', async () => {
       } catch {
         /* clipboard may be unavailable; the text is still in the box */
       }
-      showStatus(t.exportSuccess, 'info');
+      if (res.unverified) {
+        showStatus(t.warnUnverifiedExport.replace('{s}', cfg?.label ?? platform), 'warn');
+      } else {
+        showStatus(t.exportSuccess, 'info');
+      }
     } else if (res.error === 'noSession') {
       showNotice(t.errNoSession);
     } else if (res.error === 'http') {
@@ -632,7 +646,8 @@ $('loginBtn').addEventListener('click', async () => {
   const cfg = getPlatform(platform);
   const t = getMessages(currentLang);
   const input = $('sessionInput') as HTMLTextAreaElement;
-  const payload = input.value.trim();
+  const rawValue = input.value;
+  const payload = rawValue.trim();
 
   hideNotice();
   if (!payload) {
@@ -645,8 +660,11 @@ $('loginBtn').addEventListener('click', async () => {
     return;
   }
 
-  // Services flagged destructive (confirmApply) require an explicit confirm.
-  if (cfg?.confirmApply) {
+  // Applying wipes the service's current cookies (signing out every account in
+  // this browser), so always ask first — unless the payload can't even be
+  // parsed, in which case the worker rejects it without touching anything.
+  const kind = parsePayload(payload).kind;
+  if (cfg && kind !== 'invalid' && kind !== 'tooNew') {
     const confirmed = await showConfirm(t.confirmWipe.replace('{s}', cfg.label));
     if (!confirmed) return;
   }
@@ -660,7 +678,9 @@ $('loginBtn').addEventListener('click', async () => {
       const expired = res.expiredSkipped ?? 0;
       const mismatched = res.mismatchedSkipped ?? 0;
       const invalid = res.invalidSkipped ?? 0;
-      if (failed + expired + mismatched + invalid > 0) {
+      if (res.unverified) {
+        showStatus(t.warnUnverifiedApply, 'warn');
+      } else if (failed + expired + mismatched + invalid > 0) {
         const msg = t.warnPartial
           .replace('{f}', String(failed))
           .replace('{e}', String(expired))
@@ -671,8 +691,9 @@ $('loginBtn').addEventListener('click', async () => {
         showStatus(t.status, 'success');
       }
       // Clear the box after a moment, but only if the user hasn't touched it.
+      // (Compare against the raw value: `payload` is trimmed.)
       setTimeout(() => {
-        if (input.value === payload) {
+        if (input.value === rawValue) {
           input.value = '';
           updateTextareaDir();
         }

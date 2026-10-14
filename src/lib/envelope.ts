@@ -37,6 +37,8 @@ export function parsePayload(raw: string): ParsedPayload {
 
   // Versioned envelope
   if (isRecord(data) && typeof data.v === 'number') {
+    // Versions start at 1; 0, negatives and fractions are not real envelopes.
+    if (!Number.isInteger(data.v) || data.v < 1) return { kind: 'invalid' };
     if (data.v > ENVELOPE_VERSION) return { kind: 'tooNew' };
     const platform = typeof data.platform === 'string' ? data.platform : undefined;
     if (Array.isArray(data.cookies)) {

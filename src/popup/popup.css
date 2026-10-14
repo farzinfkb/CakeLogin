@@ -286,9 +286,7 @@ select#langSelect option {
   left: 0;
   right: 0;
   /* opaque elevated surface: a faint tint composited over the solid base */
-  background:
-    linear-gradient(var(--surface), var(--surface)),
-    var(--bg-1);
+  background: linear-gradient(var(--surface), var(--surface)), var(--bg-1);
   border: 1px solid var(--border-strong);
   border-radius: 16px;
   padding: 8px;

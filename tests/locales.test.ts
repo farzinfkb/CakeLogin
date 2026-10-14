@@ -48,6 +48,8 @@ const KEY_MAP = {
   errPermissionDenied: true,
   errFpiUnsupported: true,
   errWrongPlatformFor: true,
+  warnUnverifiedExport: true,
+  warnUnverifiedApply: true,
   confirmWipe: true,
   confirmYes: true,
   confirmNo: true,
@@ -85,6 +87,7 @@ describe('locale files', () => {
       expect(messages.placeCookie).toContain('{s}');
       expect(messages.confirmWipe).toContain('{s}');
       expect(messages.errWrongPlatformFor).toContain('{s}');
+      expect(messages.warnUnverifiedExport).toContain('{s}');
       for (const tok of ['{f}', '{e}', '{m}', '{i}']) expect(messages.warnPartial).toContain(tok);
     }
   });

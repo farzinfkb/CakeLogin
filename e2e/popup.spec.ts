@@ -164,3 +164,35 @@ test.describe('popup — successful export (seeded session)', () => {
     await expect(page.locator('#notice')).toBeHidden();
   });
 });
+
+test.describe('popup — apply confirmation', () => {
+  test('asks before applying a valid session, and cancelling changes nothing', async ({
+    page,
+    context,
+    extensionId,
+  }) => {
+    await openPopup(page, extensionId);
+    await page.locator('#platformTrigger').click();
+    await page.locator('.platform-option', { hasText: 'GitHub' }).click();
+
+    const envelope = {
+      v: 1,
+      platform: 'github',
+      createdAt: new Date().toISOString(),
+      cookies: [{ name: 'user_session', value: 'imported', domain: '.github.com', path: '/' }],
+    };
+    await page.locator('#sessionInput').fill(JSON.stringify(envelope));
+    await page.locator('#loginBtn').click();
+
+    // The destructive apply waits on an explicit confirmation.
+    const notice = page.locator('#notice');
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveClass(/notice--confirm/);
+    await expect(notice).toContainText('GitHub');
+
+    await page.locator('#noticeNo').click();
+    await expect(notice).toBeHidden();
+    const cookies = await context.cookies('https://github.com');
+    expect(cookies.some((c) => c.name === 'user_session')).toBe(false);
+  });
+});
