@@ -10,16 +10,30 @@ import type { WorkerRequest, ExportResponse, ApplyResponse } from '../types';
 // popups, a popup reopened mid-flight) can never interleave clear/set cycles.
 const runExclusive = createMutex();
 
-/** Open the service after apply: reload every matching tab, or open one. */
-async function openOrReloadTabs(platformId: string): Promise<void> {
+/**
+ * Open the service after apply: reload every matching tab, or open one.
+ * On Firefox, tabs carry a `cookieStoreId` (containers / private browsing); only
+ * tabs in a store the session was written to are reloaded, so a tab in another
+ * container isn't needlessly refreshed. (Chrome has no cookieStoreId on tabs.)
+ */
+async function openOrReloadTabs(platformId: string, storeIds: string[] = []): Promise<void> {
   const cfg = getPlatform(platformId);
   if (!cfg) return;
+  const stores = new Set(storeIds);
+  const inStore = (id: string | undefined) => id == null || stores.size === 0 || stores.has(id);
   try {
-    const tabs = await browser.tabs.query({ url: tabMatchesFor(cfg) });
+    const tabs = (await browser.tabs.query({ url: tabMatchesFor(cfg) })).filter(
+      (t) => t.id != null && inStore(t.cookieStoreId),
+    );
     if (tabs.length > 0) {
-      await Promise.all(tabs.filter((t) => t.id != null).map((t) => browser.tabs.reload(t.id!)));
+      await Promise.all(tabs.map((t) => browser.tabs.reload(t.id!)));
     } else {
-      await browser.tabs.create({ url: cfg.url });
+      // A session written into a single Firefox container opens in that container.
+      const [only] = stores.size === 1 ? [...stores] : [];
+      const container = only?.startsWith('firefox-container-') ? only : undefined;
+      await browser.tabs.create(
+        container ? { url: cfg.url, cookieStoreId: container } : { url: cfg.url },
+      );
     }
   } catch {
     /* tab reload/create is best-effort */
@@ -32,8 +46,10 @@ async function handle(req: WorkerRequest): Promise<ExportResponse | ApplyRespons
     return exportSession(req.platform, cfg);
   }
   const res = await applySession(req.platform, cfg, req.payload);
-  if (res.ok) await openOrReloadTabs(req.platform);
-  return res;
+  if (!res.ok) return res;
+  const { storeIds, ...rest } = res;
+  await openOrReloadTabs(req.platform, storeIds);
+  return rest; // store ids are internal to the worker
 }
 
 browser.runtime.onMessage.addListener((message: unknown, sender: Runtime.MessageSender) => {

@@ -1,7 +1,7 @@
 {
   "name": "cakelogin",
   "version": "3.2.0",
-  "description": "Export, import and apply session cookies to quickly sign in to ChatGPT, Canva, Claude, GitHub, Google, Twitter and Grok.",
+  "description": "Export, import and apply session cookies to quickly sign in to ChatGPT, Claude, GitHub, Canva, LinkedIn and 16 more services.",
   "type": "module",
   "scripts": {
     "dev": "vite",

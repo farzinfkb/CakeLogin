@@ -34,6 +34,8 @@
   "errPermissionDenied": "访问此网站的权限被拒绝。请允许后继续。",
   "errFpiUnsupported": "此浏览器启用了第一方隔离 (FPI)；启用时不支持应用会话。",
   "errWrongPlatformFor": "此会话属于 {s}，而非所选服务。",
+  "warnUnverifiedExport": "已导出，但未找到登录 Cookie — 您可能尚未登录 {s}。",
+  "warnUnverifiedApply": "已应用，但此会话中未找到登录 Cookie — 它可能处于未登录状态。",
   "confirmWipe": "这将注销此浏览器中所有当前的 {s} 账户。是否继续？",
   "confirmYes": "继续",
   "confirmNo": "取消"

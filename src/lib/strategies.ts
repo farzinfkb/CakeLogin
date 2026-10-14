@@ -6,7 +6,7 @@ import {
   applyCookieArray,
   snapshotCookies,
   restoreCookies,
-  setCookie,
+  setCookie as setCookieRaw,
   domainMatches,
   isExpired,
   isValidCookieShape,
@@ -14,6 +14,7 @@ import {
 } from './cookies';
 import {
   parseChatgptSession,
+  minimalChatgptSession,
   chunkString,
   freshExpiration,
   CHUNK_SIZE,
@@ -30,8 +31,28 @@ import { makeCookieEnvelope, makeTokenEnvelope, parsePayload } from './envelope'
  * Cloudflare, so this applies to every platform, not just ChatGPT.
  */
 const CLOUDFLARE_COOKIES = ['cf_clearance', '__cf_bm'];
+function isCloudflare(c: { name: string }): boolean {
+  return CLOUDFLARE_COOKIES.includes(c.name);
+}
 function cloudflareKeep(snapshot: ExportedCookie[]): ExportedCookie[] {
-  return snapshot.filter((c) => CLOUDFLARE_COOKIES.includes(c.name));
+  return snapshot.filter(isCloudflare);
+}
+
+/**
+ * For services whose auth-cookie name isn't known (no `criticalCookies`), a
+ * name heuristic for "this looks like a login/session cookie". It is only a
+ * soft signal: when nothing matches, export/apply still go ahead but report
+ * `unverified` so the popup can warn that the session may be logged out.
+ */
+const SESSION_NAME_RE = /sess|auth|token|sid|jwt|login|logged|remember|user/i;
+
+/** Can we tell that these cookies hold a real login? (pure) */
+export function looksLoggedIn(cfg: PlatformConfig, cookies: { name: string }[]): boolean {
+  const critical = cfg.criticalCookies ?? [];
+  if (critical.length > 0) {
+    return critical.some((n) => cookies.some((c) => nameMatches(c.name, n)));
+  }
+  return cookies.some((c) => !isCloudflare(c) && SESSION_NAME_RE.test(c.name));
 }
 
 // --------------------------- EXPORT ---------------------------
@@ -61,8 +82,11 @@ async function exportToken(platformId: string, cfg: PlatformConfig): Promise<Exp
   }
   // Export only what import can actually use (sessionToken + account + user ids),
   // so an export never produces a payload that fails as "incomplete" on import.
-  if (!parseChatgptSession(data)) return { ok: false, error: 'noSession' };
-  return { ok: true, data: JSON.stringify(makeTokenEnvelope(platformId, data), null, 2) };
+  const session = parseChatgptSession(data);
+  if (!session) return { ok: false, error: 'noSession' };
+  // Only the fields import uses — not the access token / email / profile.
+  const envelope = makeTokenEnvelope(platformId, minimalChatgptSession(session));
+  return { ok: true, data: JSON.stringify(envelope, null, 2) };
 }
 
 async function exportCookies(platformId: string, cfg: PlatformConfig): Promise<ExportResponse> {
@@ -70,12 +94,12 @@ async function exportCookies(platformId: string, cfg: PlatformConfig): Promise<E
   if (cookies.length === 0) return { ok: false, error: 'noSession' };
   // A logged-out browser still has tracking cookies; require a real session
   // cookie so we don't export (and later fail to apply) an empty session.
-  const critical = cfg.criticalCookies ?? [];
-  if (critical.length > 0 && !critical.some((n) => cookies.some((c) => nameMatches(c.name, n)))) {
-    return { ok: false, error: 'noSession' };
-  }
+  const loggedIn = looksLoggedIn(cfg, cookies);
+  if (!loggedIn && (cfg.criticalCookies ?? []).length > 0) return { ok: false, error: 'noSession' };
   const envelope = makeCookieEnvelope(platformId, formatCookies(cookies));
-  return { ok: true, data: JSON.stringify(envelope, null, 2) };
+  const data = JSON.stringify(envelope, null, 2);
+  // Unknown auth cookie and nothing session-like: export, but warn.
+  return loggedIn ? { ok: true, data } : { ok: true, data, unverified: true };
 }
 
 export async function exportSession(
@@ -93,11 +117,19 @@ export async function exportSession(
 
 // --------------------------- APPLY ----------------------------
 
-/** Set ChatGPT cookies; returns false if a critical cookie could not be set. */
-async function setChatgptCookies(session: ChatgptSession): Promise<boolean> {
+/**
+ * Set ChatGPT cookies; returns false if a critical cookie could not be set.
+ * The stores the cookies landed in are added to `storeIds`.
+ */
+async function setChatgptCookies(session: ChatgptSession, storeIds: Set<string>): Promise<boolean> {
   const url = 'https://chatgpt.com';
   const exp = freshExpiration();
   let critical = true;
+  const setCookie = async (details: Parameters<typeof setCookieRaw>[0]) => {
+    const r = await setCookieRaw(details);
+    if (r?.storeId) storeIds.add(r.storeId);
+    return r;
+  };
 
   if (session.sessionToken.length > CHUNK_SIZE) {
     const chunks = chunkString(session.sessionToken);
@@ -160,6 +192,7 @@ async function setChatgptCookies(session: ChatgptSession): Promise<boolean> {
     sameSite: 'lax',
     secure: false,
     httpOnly: false,
+    expirationDate: exp,
   });
 
   return critical && !!account && !!puid;
@@ -205,11 +238,12 @@ async function applyToken(cfg: PlatformConfig, session: unknown): Promise<ApplyR
   const snap = await snapshotCookies(cfg.domains);
   // Keep Cloudflare cookies so clearing the session doesn't trigger a challenge.
   const keep = cloudflareKeep(snap);
+  const storeIds = new Set<string>();
   try {
     await clearCookies(cfg.domains);
     if (keep.length) await applyCookieArray(keep);
-    if (!(await setChatgptCookies(parsed))) throw new Error('critical set failed');
-    return { ok: true };
+    if (!(await setChatgptCookies(parsed, storeIds))) throw new Error('critical set failed');
+    return { ok: true, storeIds: [...storeIds] };
   } catch {
     return rollback(cfg, snap);
   }
@@ -241,17 +275,20 @@ async function applyCookies(
   // If we know the critical cookies and none are present, the export is from a
   // logged-out browser — refuse before wiping the user's current session.
   if (!hasCritical(cfg, fresh)) return { ok: false, error: 'incomplete' };
+  // Without a known auth cookie we can only guess; warn if nothing looks like one.
+  const unverified = !looksLoggedIn(cfg, fresh);
   if (await isFpiBlocking(cfg.domains[0])) return { ok: false, error: 'fpiUnsupported' };
 
   const snap = await snapshotCookies(cfg.domains);
-  // Preserve this browser's local Cloudflare cookies across the clear, and don't
-  // let the import's (foreign, machine-bound) ones overwrite them.
+  // Preserve this browser's local Cloudflare cookies across the clear, and never
+  // import foreign ones: they're bound to the machine that exported them and
+  // would trigger a Cloudflare challenge here, even when there's no local one.
   const cfKeep = cloudflareKeep(snap);
-  const toApply = cfKeep.length ? fresh.filter((c) => !CLOUDFLARE_COOKIES.includes(c.name)) : fresh;
+  const toApply = fresh.filter((c) => !isCloudflare(c));
   try {
     await clearCookies(cfg.domains);
     if (cfKeep.length) await applyCookieArray(cfKeep);
-    const { applied, failed, appliedNames } = await applyCookieArray(toApply);
+    const { applied, failed, appliedNames, storeIds } = await applyCookieArray(toApply);
     if (applied === 0) throw new Error('nothing applied');
 
     // Critical cookies present in the import must have been set.
@@ -261,7 +298,16 @@ async function applyCookies(
     const missing = present.filter((n) => !someMatches(appliedNames, n));
     if (missing.length > 0) throw new Error('critical cookie failed: ' + missing.join(','));
 
-    return { ok: true, applied, failed, expiredSkipped, mismatchedSkipped, invalidSkipped };
+    return {
+      ok: true,
+      applied,
+      failed,
+      expiredSkipped,
+      mismatchedSkipped,
+      invalidSkipped,
+      storeIds: [...storeIds],
+      ...(unverified ? { unverified: true } : {}),
+    };
   } catch {
     return rollback(cfg, snap);
   }
@@ -278,14 +324,24 @@ export async function applySession(
 
   try {
     if (cfg.type === 'token') {
-      if (parsed.kind !== 'token') return { ok: false, error: 'wrongPlatform' };
+      if (parsed.kind !== 'token') {
+        return parsed.platform && parsed.platform !== platformId
+          ? { ok: false, error: 'wrongPlatform', detectedPlatform: parsed.platform }
+          : { ok: false, error: 'wrongPlatform' };
+      }
       if (parsed.platform && parsed.platform !== platformId) {
         return { ok: false, error: 'wrongPlatform', detectedPlatform: parsed.platform };
       }
       return await applyToken(cfg, parsed.session);
     }
 
-    if (parsed.kind !== 'cookies') return { ok: false, error: 'wrongPlatform' };
+    if (parsed.kind !== 'cookies') {
+      // A token payload is always ChatGPT's (legacy ones just aren't tagged).
+      const detected = parsed.platform ?? 'chatgpt';
+      return detected !== platformId
+        ? { ok: false, error: 'wrongPlatform', detectedPlatform: detected }
+        : { ok: false, error: 'wrongPlatform' };
+    }
     return await applyCookies(platformId, cfg, parsed.platform, parsed.cookies);
   } catch (err) {
     return { ok: false, error: 'generic', message: (err as Error).message };

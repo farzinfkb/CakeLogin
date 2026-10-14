@@ -34,6 +34,8 @@
   "errPermissionDenied": "Permission to access this site was denied. Please allow it to continue.",
   "errFpiUnsupported": "First-Party Isolation is enabled in this browser; applying a session isn't supported while it's on.",
   "errWrongPlatformFor": "This session is for {s}, not the selected service.",
+  "warnUnverifiedExport": "Exported, but no login cookie was found — you may not be signed in to {s}.",
+  "warnUnverifiedApply": "Applied, but no login cookie was found in this session — it may be signed out.",
   "confirmWipe": "This signs out all current {s} accounts in this browser. Continue?",
   "confirmYes": "Continue",
   "confirmNo": "Cancel"
