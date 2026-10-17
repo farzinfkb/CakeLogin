@@ -6,7 +6,7 @@
 
 Built with ❤️ In Persia 🦁☀️
 
-[🇮🇷 نسخه فارسی](README.fa.md) · [Privacy Policy](PRIVACY.md)
+[⬇️ Download the latest version](https://github.com/farzinfkb/CakeLogin/releases/latest) · [🇮🇷 نسخه فارسی](README.fa.md) · [Privacy Policy](PRIVACY.md)
 
 </div>
 
@@ -78,25 +78,61 @@ Firefox build in `dist-firefox/` with a Firefox-compatible manifest (module
 ## Install
 
 > Not in the Chrome Web Store / Firefox Add-ons yet, so you install it manually —
-> it only takes a minute. Grab the latest zips from the
-> [Releases page](https://github.com/farzinfkb/PaydarExtention/releases/latest).
+> it only takes a minute.
+
+**Download**
+
+Open the **[latest release](https://github.com/farzinfkb/CakeLogin/releases/latest)**
+(this link always points to the newest version) and, under **Assets**, download:
+
+| Browser                         | File                               |
+| ------------------------------- | ---------------------------------- |
+| Chrome, Edge, Brave, Opera      | `cakelogin-<version>.zip`          |
+| Firefox                         | `cakelogin-firefox-<version>.zip`  |
+
+Don't use the **Source code (zip)** / **(tar.gz)** links — those are the
+unbuilt source, not the extension. Older versions are on the
+[Releases page](https://github.com/farzinfkb/CakeLogin/releases).
+
+Requires Chrome (or another Chromium browser) 103+ or Firefox 128+.
 
 **Chrome / Edge / Brave / Opera**
 
-1. Download `cakelogin-<version>.zip`.
-2. Unzip it — you'll get a folder.
-3. Open `chrome://extensions` and turn on **Developer mode** (top-right).
-4. Click **Load unpacked** and pick the unzipped folder.
-5. Pin the extension and open the popup.
+1. Unzip `cakelogin-<version>.zip` into a folder you'll keep (for example
+   `Documents/CakeLogin`). Don't delete it later — the browser loads the
+   extension from that folder.
+2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on
+   **Developer mode** (top-right; on Edge it's in the left sidebar).
+3. Click **Load unpacked** and pick the unzipped folder — the one that has
+   `manifest.json` directly inside it.
+4. Pin the extension from the puzzle-piece menu and open the popup.
 
 **Firefox**
 
-1. Download and unzip `cakelogin-firefox-<version>.zip`.
+1. Download `cakelogin-firefox-<version>.zip` (unzipping is optional).
 2. Open `about:debugging#/runtime/this-firefox`.
-3. Click **Load Temporary Add-on** and select the `manifest.json` inside the unzipped folder.
+3. Click **Load Temporary Add-on** and select the zip itself, or `manifest.json`
+   inside the unzipped folder.
 
 > On Firefox the add-on is temporary and is removed when you close the browser
-> (an unsigned-build limitation). The Chromium build is easier for everyday use.
+> (an unsigned-build limitation), so you repeat step 3 after each restart. The
+> Chromium build is easier for everyday use.
+
+**Updating to a new version**
+
+- **Chromium:** download the new zip, replace the *contents* of the same folder
+  with the new files, then click the ↻ reload button on the CakeLogin card in
+  `chrome://extensions`. Keeping the same folder keeps your settings (language
+  and theme).
+- **Firefox:** load the new zip the same way as above (step 3).
+
+**Troubleshooting**
+
+- *"Manifest file is missing or unreadable"* — you picked the wrong folder. Pick
+  the one that contains `manifest.json` directly, not its parent.
+- *Firefox:* the first Export or Apply for a service asks for access to that
+  site. Click **Allow**; if you deny it, the action stops with *"Permission to
+  access this site was denied"*.
 
 ## Development
 
