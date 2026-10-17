@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Changed
+
+- **Install guide rewritten (README.md / README.fa.md).** A "Download the latest
+  version" link now sits at the top of both READMEs. The install section links to
+  the correct repository (the old `PaydarExtention` link is gone), explains which
+  release asset to download and which to skip, lists the minimum browser
+  versions, and adds update and troubleshooting steps.
+
 ## [3.3.0] — 2026-10-14
 
 ### Security
