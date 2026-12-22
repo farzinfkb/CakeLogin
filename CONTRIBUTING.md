@@ -1,4 +1,4 @@
-# CakeLogin — working notes for contributors and Claude
+# CakeLogin — working notes for contributors
 
 This is a **team project**: more than one person works on it at the same time.
 Anyone reading the history must be able to understand each change from its

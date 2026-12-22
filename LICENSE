@@ -1,21 +1,50 @@
-MIT License
+CakeLogin License
+Copyright (c) 2026 Paydar Server Team. All rights reserved.
 
-Copyright (c) 2026 Paydar Server Team
+The source code of this software (the "Software") is published for
+transparency, security review, and reference only. This is NOT open-source
+software. No open-source license is granted, and nothing in this notice
+grants any right beyond what is written below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Permitted use
+   You may view, read, and study the source code of the Software, and you
+   may quote limited portions of it for the purpose of discussion, review,
+   teaching, or reporting.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. Attribution is mandatory
+   Whenever any part of the Software — in source or compiled form, in whole
+   or in part — is reproduced, quoted, or reused in any way, you must give
+   clear and visible credit to the original project ("CakeLogin" by Paydar
+   Server Team) together with a link to the official repository. You may not
+   remove, hide, alter, or misrepresent the authorship, this license, or the
+   origin of the Software. Presenting the Software, or any part of it, as
+   your own original work is prohibited.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. No deployment or operation
+   You may NOT build, install, run, deploy, publish, distribute, host,
+   package, sell, or otherwise operate the Software or any part of it,
+   whether for public or for private use, whether or not for a fee, and
+   whether or not it is modified. Running your own instance of the Software —
+   public OR private — is not permitted without the prior written permission
+   of the copyright holder. This includes publishing it to any browser
+   extension store or any other distribution channel.
+
+4. No derivative works
+   You may not create, distribute, publish, or operate any modified version,
+   fork, port, or derivative of the Software, or any product based on it,
+   without the prior written permission of the copyright holder.
+
+5. Reservation of rights
+   All rights not expressly granted above are reserved by the copyright
+   holder. To request permission for any use not permitted here, contact the
+   copyright holder. Any permission granted is limited, revocable, and does
+   not waive these terms.
+
+6. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+   DEALINGS IN THE SOFTWARE.

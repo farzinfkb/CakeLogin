@@ -247,7 +247,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   Firefox MV3 manifest (module `background.scripts`, `incognito: "spanning"`,
   `browser_specific_settings.gecko.id`).
 - README EN/FA sync guard (`npm run check:readme`).
-- `LICENSE` (MIT) and this changelog.
+- `LICENSE` and this changelog.
 
 ### Changed
 
