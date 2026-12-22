@@ -1,46 +1,70 @@
 CakeLogin License
 Copyright (c) 2026 Paydar Server Team. All rights reserved.
 
-The source code of this software (the "Software") is published for
-transparency, security review, and reference only. This is NOT open-source
-software. No open-source license is granted, and nothing in this notice
-grants any right beyond what is written below.
+This license lets you use CakeLogin (the "Software") for yourself, and lets
+you fork and develop it, provided that your version is public and credits the
+original project. It is a source-available license, not an OSI-approved
+open-source license.
 
-1. Permitted use
-   You may view, read, and study the source code of the Software, and you
-   may quote limited portions of it for the purpose of discussion, review,
-   teaching, or reporting.
+"Official Repository" means https://github.com/farzinfkb/CakeLogin
 
-2. Attribution is mandatory
-   Whenever any part of the Software — in source or compiled form, in whole
-   or in part — is reproduced, quoted, or reused in any way, you must give
-   clear and visible credit to the original project ("CakeLogin" by Paydar
-   Server Team) together with a link to the official repository. You may not
-   remove, hide, alter, or misrepresent the authorship, this license, or the
-   origin of the Software. Presenting the Software, or any part of it, as
-   your own original work is prohibited.
+1. Personal use
+   You may download, build, install and run the Software, free of charge, for
+   your own personal use. You do not have to publish or credit anything just
+   to use an unmodified copy.
 
-3. No deployment or operation
-   You may NOT build, install, run, deploy, publish, distribute, host,
-   package, sell, or otherwise operate the Software or any part of it,
-   whether for public or for private use, whether or not for a fee, and
-   whether or not it is modified. Running your own instance of the Software —
-   public OR private — is not permitted without the prior written permission
-   of the copyright holder. This includes publishing it to any browser
-   extension store or any other distribution channel.
+2. Forks and modified versions
+   You may copy, fork, modify and further develop the Software, and share the
+   result, if you meet all of these conditions:
 
-4. No derivative works
-   You may not create, distribute, publish, or operate any modified version,
-   fork, port, or derivative of the Software, or any product based on it,
-   without the prior written permission of the copyright holder.
+   a. Public source. The complete source code of your version is in a public
+      repository that anyone can read without an account, payment or
+      permission, and it is kept up to date with every version you use or
+      share.
+   b. Credit. Your version meets the attribution terms in section 3.
+   c. Same license. Your version is distributed under this same license, and
+      this file is included in it unchanged.
 
-5. Reservation of rights
-   All rights not expressly granted above are reserved by the copyright
-   holder. To request permission for any use not permitted here, contact the
-   copyright holder. Any permission granted is limited, revocable, and does
-   not waive these terms.
+   You may keep changes on your own machine while you are writing and testing
+   them. You must publish them before you put your version into regular use
+   or share it with anyone.
 
-6. No warranty
+3. Attribution
+   Every copy you share, every fork or modified version, and any other work
+   that includes a substantial part of the Software, must:
+
+   a. state clearly, in its README and in any store listing or download page,
+      that it is based on "CakeLogin" by Paydar Server Team, with a link to
+      the Official Repository;
+   b. keep the copyright notice and this license; and
+   c. if it is modified, say that it is modified and is not the official
+      version.
+
+   You may not present the Software, or any part of it, as your own original
+   work.
+
+4. What is not permitted
+   Without prior written permission from the copyright holder, you may not:
+
+   a. use, run or distribute a modified version whose source code is not
+      public, except for the writing and testing described in section 2;
+   b. copy or redistribute the Software, or a substantial part of it, without
+      the attribution required by section 3; or
+   c. sell the Software or a modified version of it, or charge for access to
+      it.
+
+5. Termination
+   If you break these terms, your rights under this license end. They are
+   restored if you correct the violation within 30 days of learning about it.
+
+6. Other rights
+   All rights not granted above are reserved. This license does not limit
+   rights you have by law, rights you received with a copy published earlier
+   under another license, or rights granted by the terms of the platform that
+   hosts the Official Repository. Third-party components keep their own
+   licenses.
+
+7. No warranty
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE

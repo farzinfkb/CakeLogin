@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   the correct repository (the old `PaydarExtention` link is gone), explains which
   release asset to download and which to skip, lists the minimum browser
   versions, and adds update and troubleshooting steps.
+- **New license.** CakeLogin is no longer released under MIT. Personal use is
+  free. Forks and modified versions are allowed if their source is public, they
+  credit CakeLogin with a link to this repository, and they keep the same
+  license. Selling it needs written permission. See `LICENSE`.
 
 ## [3.3.0] — 2026-10-14
 
